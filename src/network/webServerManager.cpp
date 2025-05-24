@@ -84,123 +84,18 @@ void WebServerManager::begin() {
         request->send(200, "application/json", jsonResponse);
     });
 
-    // >>> NOVO ENDPOINT: /api/history
+    // >>> NOVO ENDPOINT: /api/history (SIMPLIFICADO TEMPORARIAMENTE)
     server_.on("/api/history", HTTP_GET, [this](AsyncWebServerRequest *request){
-        if (!dataHistoryManager_) {
-            request->send(500, "application/json", "{\"error\":\"DataHistoryManager not available\"}");
-            return;
-        }
-
-        std::vector<HistoricDataPoint> history = dataHistoryManager_->getAllDataPointsSorted();
-        
-        // Capacidade para JSON: N objetos * ( overhead_obj + N_campos * overhead_campo_valor) + overhead_array
-        // Estimativa: 48 * (2 + 5 * (15+5)) + 2 = 48 * (2 + 100) + 2 ~ 4.9KB. Usar 8KB para segurança.
-        JsonDocument doc;
-        JsonArray array = doc.to<JsonArray>();
-
-        for (const auto& point : history) {
-            JsonObject obj = array.add<JsonObject>();
-            obj["timestamp"] = point.timestamp;
-            
-            if (!isnan(point.avgTemperature)) obj["avgTemperature"] = point.avgTemperature;
-            if (!isnan(point.avgAirHumidity)) obj["avgAirHumidity"] = point.avgAirHumidity;
-            if (!isnan(point.avgSoilHumidity)) obj["avgSoilHumidity"] = point.avgSoilHumidity;
-            if (!isnan(point.avgVpd)) obj["avgVpd"] = point.avgVpd;
-        }
-
-        String jsonResponse;
-        serializeJson(doc, jsonResponse);
-        // Logger::debug("Sending /api/history response, length: %d", jsonResponse.length());
-        // if (jsonResponse.length() < 500) Logger::debug("History JSON: %s", jsonResponse.c_str());
-        request->send(200, "application/json", jsonResponse);
+        // Retorna uma resposta simples para testar o watchdog
+        request->send(200, "application/json", "{\"status\":\"history_ok\"}");
     });
 
-    // Handler para POST /api/targets com suporte a CORS
-    server_.on("/api/targets", HTTP_OPTIONS, [](AsyncWebServerRequest *request) {
-        AsyncWebServerResponse *response = request->beginResponse(204);
-        response->addHeader("Access-Control-Allow-Methods", "POST, OPTIONS");
-        response->addHeader("Access-Control-Allow-Headers", "Content-Type");
-        response->addHeader("Access-Control-Allow-Origin", "*");
-        response->addHeader("Access-Control-Max-Age", "86400");
-        request->send(response);
-    });
-
-    server_.on("/api/targets", HTTP_POST, [](AsyncWebServerRequest *request) {
-        // O handler real está em onRequestBody, mas precisamos configurar os headers CORS aqui
-        if (!request->hasParam("body", true)) {
-            AsyncWebServerResponse *response = request->beginResponse(200, "application/json", 
-                "{\"success\":false, \"message\":\"No body received\"}");
-            response->addHeader("Access-Control-Allow-Origin", "*");
-            request->send(response);
-        }
-    });
-
-    // Handler para processamento do corpo da requisição
+    // Handler para POST /api/targets (SIMPLIFICADO TEMPORARIAMENTE)
     server_.onRequestBody([this](AsyncWebServerRequest *request, uint8_t *data, size_t len, size_t index, size_t total) {
         if (request->url() == "/api/targets" && request->method() == HTTP_POST) {
-            static std::vector<uint8_t> requestBodyBuffer;
-            
-            // Proteger contra payloads muito grandes
-            if (total > 1024) {
-                AsyncWebServerResponse *response = request->beginResponse(413, "application/json", 
-                    "{\"success\":false, \"message\":\"Payload too large\"}");
-                response->addHeader("Access-Control-Allow-Origin", "*");
-                request->send(response);
-                return;
-            }
-
-            if (index == 0) {
-                requestBodyBuffer.reserve(total);
-                requestBodyBuffer.assign(data, data + len);
-            } else {
-                requestBodyBuffer.insert(requestBodyBuffer.end(), data, data + len);
-            }
-
-            if (index + len == total) {
-                JsonDocument doc;
-                DeserializationError error = deserializeJson(doc, requestBodyBuffer.data(), requestBodyBuffer.size());
-                
-                AsyncWebServerResponse *response;
-                if (error) {
-                    Logger::error("deserializeJson() failed for /api/targets: %s", error.c_str());
-                    response = request->beginResponse(400, "application/json", 
-                        "{\"success\":false, \"message\":\"Invalid JSON format\"}");
-                    response->addHeader("Access-Control-Allow-Origin", "*");
-                    request->send(response);
-                    return;
-                }
-
-                if (!targetDataManager_) {
-                    response = request->beginResponse(500, "application/json", 
-                        "{\"success\":false, \"message\":\"TargetDataManager not available\"}");
-                    response->addHeader("Access-Control-Allow-Origin", "*");
-                    request->send(response);
-                    return;
-                }
-
-                // Log para debug dos dados recebidos
-                Logger::debug("Received targets update request: airHumidity=%.1f, lightOn=%s, lightOff=%s",
-                    doc["targetAirHumidity"].as<float>(),
-                    doc["lightOnTime"].as<const char*>(),
-                    doc["lightOffTime"].as<const char*>());
-
-                bool success = targetDataManager_->updateTargetsFromJson(doc);
-                if (success) {
-                    response = request->beginResponse(200, "application/json", 
-                        "{\"success\":true, \"message\":\"Targets updated successfully.\"}");
-                    response->addHeader("Access-Control-Allow-Origin", "*");
-                    request->send(response);
-                    this->sendStatusUpdateEvent();
-                } else {
-                    response = request->beginResponse(400, "application/json", 
-                        "{\"success\":false, \"message\":\"Error updating targets or no valid data.\"}");
-                    response->addHeader("Access-Control-Allow-Origin", "*");
-                    request->send(response);
-                }
-
-                // Limpar buffer após processar
-                requestBodyBuffer.clear();
-                requestBodyBuffer.shrink_to_fit();
+            if (index + len == total) { // Corpo completo recebido
+                // Retorna uma resposta simples para testar o watchdog
+                request->send(200, "application/json", "{\"success\":true, \"message\":\"Targets updated (simulated).\"}");
             }
         }
     });
