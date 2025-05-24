@@ -117,6 +117,11 @@ void WebServerManager::begin() {
 
     // Handler para POST /api/targets com suporte a buffer estático para dados maiores
     server_.onRequestBody([this](AsyncWebServerRequest *request, uint8_t *data, size_t len, size_t index, size_t total) {
+            GrowController::Logger::info("onRequestBody: URL=%s, Method=%s, TotalSize=%u, Index=%u, Len=%u",
+                                 request->url().c_str(),
+                                 request->methodToString(),
+                                 total, index, len);
+
         if (request->url() == "/api/targets" && request->method() == HTTP_POST) {
             static std::vector<uint8_t> requestBodyBuffer;
             
@@ -167,12 +172,6 @@ void WebServerManager::begin() {
                 requestBodyBuffer.shrink_to_fit();
             }
         }
-    });
-
-    // Handler para POST /api/targets
-    server_.on("/api/targets", HTTP_POST, [](AsyncWebServerRequest *request) {
-        // O handler real está em onRequestBody
-        // Este handler é necessário para registrar o endpoint
     });
 
     // Configuração do Server-Sent Events
@@ -226,7 +225,7 @@ void WebServerManager::sendSensorUpdateEvent() {
 
     String jsonString;
     serializeJson(doc, jsonString);
-    events_.send(jsonString.c_str(), "sensor_update", millis());
+    // events_.send(jsonString.c_str(), "sensor_update", millis());
     lastSensorEventTime_ = millis();
 }
 

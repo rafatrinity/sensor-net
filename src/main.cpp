@@ -315,6 +315,12 @@ void loop() {
     static bool buttonWasPressedState = false;
     unsigned long currentLoopMillis = millis();
 
+    static unsigned long lastHeapCheck = 0;
+    if (millis() - lastHeapCheck > 10000) {
+        GrowController::Logger::info("Free Heap: %u bytes", ESP.getFreeHeap());
+        lastHeapCheck = millis();
+    }
+
     if (currentLoopMillis - lastButtonCheck > 100) {
         bool buttonIsCurrentlyPressed = (digitalRead(PAIRING_BUTTON_PIN) == LOW);
         if (buttonIsCurrentlyPressed && !buttonWasPressedState) {
