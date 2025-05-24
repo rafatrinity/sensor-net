@@ -84,38 +84,13 @@ void WebServerManager::begin() {
         request->send(200, "application/json", jsonResponse);
     });
 
-    // >>> NOVO ENDPOINT: /api/history
+    // >>> NOVO ENDPOINT: /api/history (SIMPLIFICADO TEMPORARIAMENTE)
     server_.on("/api/history", HTTP_GET, [this](AsyncWebServerRequest *request){
-        if (!dataHistoryManager_) {
-            request->send(500, "application/json", "{\"error\":\"DataHistoryManager not available\"}");
-            return;
-        }
-
-        std::vector<HistoricDataPoint> history = dataHistoryManager_->getAllDataPointsSorted();
-        
-        // Capacidade para JSON: N objetos * ( overhead_obj + N_campos * overhead_campo_valor) + overhead_array
-        // Estimativa: 48 * (2 + 5 * (15+5)) + 2 = 48 * (2 + 100) + 2 ~ 4.9KB. Usar 8KB para segurança.
-        JsonDocument doc;
-        JsonArray array = doc.to<JsonArray>();
-
-        for (const auto& point : history) {
-            JsonObject obj = array.add<JsonObject>();
-            obj["timestamp"] = point.timestamp;
-            
-            if (!isnan(point.avgTemperature)) obj["avgTemperature"] = point.avgTemperature;
-            if (!isnan(point.avgAirHumidity)) obj["avgAirHumidity"] = point.avgAirHumidity;
-            if (!isnan(point.avgSoilHumidity)) obj["avgSoilHumidity"] = point.avgSoilHumidity;
-            if (!isnan(point.avgVpd)) obj["avgVpd"] = point.avgVpd;
-        }
-
-        String jsonResponse;
-        serializeJson(doc, jsonResponse);
-        // Logger::debug("Sending /api/history response, length: %d", jsonResponse.length());
-        // if (jsonResponse.length() < 500) Logger::debug("History JSON: %s", jsonResponse.c_str());
-        request->send(200, "application/json", jsonResponse);
+        // Retorna uma resposta simples para testar o watchdog
+        request->send(200, "application/json", "{\"status\":\"history_ok\"}");
     });
 
-    // Handler para POST /api/targets com suporte a buffer estático para dados maiores
+    // Handler para POST /api/targets (SIMPLIFICADO TEMPORARIAMENTE)
     server_.onRequestBody([this](AsyncWebServerRequest *request, uint8_t *data, size_t len, size_t index, size_t total) {
             GrowController::Logger::info("onRequestBody: URL=%s, Method=%s, TotalSize=%u, Index=%u, Len=%u",
                                  request->url().c_str(),
@@ -123,53 +98,9 @@ void WebServerManager::begin() {
                                  total, index, len);
 
         if (request->url() == "/api/targets" && request->method() == HTTP_POST) {
-            static std::vector<uint8_t> requestBodyBuffer;
-            
-            // Proteger contra payloads muito grandes
-            if (total > 1024) { // Limite de 1KB para o payload
-                request->send(413, "application/json", "{\"success\":false, \"message\":\"Payload too large\"}");
-                return;
-            }
-
-            if (index == 0) {
-                requestBodyBuffer.reserve(total); // Reserva memória uma vez
-                requestBodyBuffer.assign(data, data + len);
-            } else {
-                requestBodyBuffer.insert(requestBodyBuffer.end(), data, data + len);
-            }
-
-            if (index + len == total) {
-                JsonDocument doc;
-                DeserializationError error = deserializeJson(doc, requestBodyBuffer.data(), requestBodyBuffer.size());
-                
-                if (error) {
-                    Logger::error("deserializeJson() failed for /api/targets: %s", error.c_str());
-                    request->send(400, "application/json", "{\"success\":false, \"message\":\"Invalid JSON format\"}");
-                    return;
-                }
-
-                if (!targetDataManager_) {
-                    request->send(500, "application/json", "{\"success\":false, \"message\":\"TargetDataManager not available\"}");
-                    return;
-                }
-
-                // Log para debug
-                Logger::debug("Received targets update request: airHumidity=%.1f, lightOn=%s, lightOff=%s",
-                    doc["targetAirHumidity"].as<float>(),
-                    doc["lightOnTime"].as<const char*>(),
-                    doc["lightOffTime"].as<const char*>());
-
-                bool success = targetDataManager_->updateTargetsFromJson(doc);
-                if (success) {
-                    request->send(200, "application/json", "{\"success\":true, \"message\":\"Targets updated successfully.\"}");
-                    this->sendStatusUpdateEvent(); // Notificar clientes SSE
-                } else {
-                    request->send(400, "application/json", "{\"success\":false, \"message\":\"Error updating targets or no valid data.\"}");
-                }
-
-                // Limpar buffer após processar
-                requestBodyBuffer.clear();
-                requestBodyBuffer.shrink_to_fit();
+            if (index + len == total) { // Corpo completo recebido
+                // Retorna uma resposta simples para testar o watchdog
+                request->send(200, "application/json", "{\"success\":true, \"message\":\"Targets updated (simulated).\"}");
             }
         }
     });
