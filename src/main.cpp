@@ -215,7 +215,7 @@ void setup() {
 
     if (!bleAdvertising) {
         GrowController::Logger::info("Setting up MQTT Manager...");
-        mqttMgr.setup();
+        // mqttMgr.setup();
         mqttSetupOk = true;
 
         GrowController::Logger::info("Initializing Sensor Manager...");
