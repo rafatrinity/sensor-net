@@ -43,7 +43,7 @@ namespace GrowController
 
     if (xSemaphoreTake(dataMutex, portMAX_DELAY) == pdTRUE)
     {
-      updated |= _updateFloatValue("airHumidity", doc, currentTargets.airHumidity);
+      updated |= _updateFloatValue("targetAirHumidity", doc, currentTargets.airHumidity);
       updated |= _updateFloatValue("vpd", doc, currentTargets.vpd);
       updated |= _updateFloatValue("soilHumidity", doc, currentTargets.soilHumidity);
       updated |= _updateFloatValue("temperature", doc, currentTargets.temperature);
