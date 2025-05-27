@@ -142,7 +142,7 @@ bool MqttManager::publish(const char* subTopic, float value, bool retained) {
 
 bool MqttManager::publish(const char* subTopic, const char* payload, bool retained) {
     if (!isSetup) {
-        Serial.println("MqttManager ERROR: Cannot publish, not setup.");
+        // Serial.println("MqttManager ERROR: Cannot publish, not setup.");
         return false;
     }
      if (clientMutex == nullptr) {

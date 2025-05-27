@@ -120,10 +120,9 @@ void activatePairingMode() {
     }
 }
 
-
 void setup() {
     Serial.begin(BAUD);
-    GrowController::Logger::init(Serial, GrowController::LogLevel::INFO);
+    GrowController::Logger::init(Serial, GrowController::LogLevel::WARN);
     GrowController::Logger::info("\n--- Booting Application ---");
     GrowController::Logger::info("Board: %s", BOARD_NAME);
     GrowController::Logger::info("Firmware Version: %s %s", __DATE__, __TIME__);
@@ -337,6 +336,8 @@ void loop() {
         webServerManager.sendStatusUpdateEvent();
         lastSseSendTime = currentLoopMillis;
     }
+
+    webServerManager.handlePeriodicEvents();
 
     vTaskDelay(pdMS_TO_TICKS(500));
 }
