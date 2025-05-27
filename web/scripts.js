@@ -47,20 +47,13 @@ document.addEventListener('DOMContentLoaded', function() {
 
     async function fetchInitialData() {
         try {
-            const sensorsResponse = await fetch('/api/sensors');
-            if (sensorsResponse.ok) {
-                const sensorsData = await sensorsResponse.json();
-                updateSensorUI(sensorsData);
+            const response = await fetch('/api/initial-data');
+            if (response.ok) {
+                const data = await response.json();
+                updateSensorUI(data.sensors);
+                updateStatusUI(data.status);
             } else {
-                console.error('Error fetching sensor data:', sensorsResponse.status);
-            }
-
-            const statusResponse = await fetch('/api/status');
-            if (statusResponse.ok) {
-                const statusData = await statusResponse.json();
-                updateStatusUI(statusData);
-            } else {
-                console.error('Error fetching status data:', statusResponse.status);
+                console.error('Error fetching initial data:', response.status);
             }
         } catch (error) {
             console.error('Failed to fetch initial data:', error);

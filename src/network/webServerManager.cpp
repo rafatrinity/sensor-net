@@ -37,6 +37,47 @@ void WebServerManager::begin() {
 
     server_.serveStatic("/", LittleFS, "/").setDefaultFile("index.html");
 
+    // Novo endpoint unificado: /api/initial-data
+    server_.on("/api/initial-data", HTTP_GET, [this](AsyncWebServerRequest *request){
+        JsonDocument doc;
+
+        // --- Sensores ---
+        JsonObject sensors = doc["sensors"].to<JsonObject>();
+        if (sensorManager_) {
+            float temp = sensorManager_->getTemperature();
+            float airHum = sensorManager_->getHumidity();
+            float soilHum = sensorManager_->getSoilHumidity();
+            float vpd = sensorManager_->getVpd();
+            if (!isnan(temp)) sensors["temperature"] = temp;
+            if (!isnan(airHum)) sensors["airHumidity"] = airHum;
+            if (!isnan(soilHum)) sensors["soilHumidity"] = soilHum;
+            if (!isnan(vpd)) sensors["vpd"] = vpd;
+        }
+
+        // --- Status/Atuadores ---
+        JsonObject status = doc["status"].to<JsonObject>();
+        if (targetDataManager_ && actuatorManager_) {
+            JsonObject light = status["light"].to<JsonObject>();
+            light["isOn"] = actuatorManager_->isLightRelayOn();
+            struct tm lightOn = targetDataManager_->getLightOnTime();
+            struct tm lightOff = targetDataManager_->getLightOffTime();
+            char timeBuf[6];
+            sprintf(timeBuf, "%02d:%02d", lightOn.tm_hour, lightOn.tm_min);
+            light["onTime"] = String(timeBuf);
+            sprintf(timeBuf, "%02d:%02d", lightOff.tm_hour, lightOff.tm_min);
+            light["offTime"] = String(timeBuf);
+
+            JsonObject humidifier = status["humidifier"].to<JsonObject>();
+            humidifier["isOn"] = actuatorManager_->isHumidifierRelayOn();
+            float targetAirHum = targetDataManager_->getTargetAirHumidity();
+            if (!isnan(targetAirHum)) humidifier["targetAirHumidity"] = targetAirHum;
+        }
+
+        String jsonResponse;
+        serializeJson(doc, jsonResponse);
+        request->send(200, "application/json", jsonResponse);
+    });
+
     server_.on("/api/sensors", HTTP_GET, [this](AsyncWebServerRequest *request){
         if (!sensorManager_) {
             request->send(500, "application/json", "{\"error\":\"SensorManager not available\"}");
