@@ -215,8 +215,8 @@ void setup() {
 
     if (!bleAdvertising) {
         GrowController::Logger::info("Setting up MQTT Manager...");
-        mqttMgr.setup();
-        mqttSetupOk = true;
+        // mqttMgr.setup();
+        mqttSetupOk = false;
 
         GrowController::Logger::info("Initializing Sensor Manager...");
         sensorsOk = sensorMgr.initialize();
@@ -256,7 +256,7 @@ void setup() {
         if (wifiOk && mqttSetupOk) {
             GrowController::Logger::info("Starting MQTT Task...");
             if (displayOk) displayMgr.showMqttConnecting();
-            BaseType_t mqttTaskResult = xTaskCreate( GrowController::MqttManager::taskRunner, "MQTTTask", 4096, &mqttMgr, 2, nullptr );
+            BaseType_t mqttTaskResult = xTaskCreate( GrowController::MqttManager::taskRunner, "MQTTTask", 4096, &mqttMgr, 1, nullptr );
             mqttTaskOk = (mqttTaskResult == pdPASS);
             if (!mqttTaskOk) {
                 GrowController::Logger::error("Failed to start MQTT Task! Code: %d", mqttTaskResult);
@@ -315,6 +315,12 @@ void loop() {
     static bool buttonWasPressedState = false;
     unsigned long currentLoopMillis = millis();
 
+    static unsigned long lastHeapCheck = 0;
+    if (millis() - lastHeapCheck > 10000) {
+        GrowController::Logger::info("Free Heap: %u bytes", ESP.getFreeHeap());
+        lastHeapCheck = millis();
+    }
+
     if (currentLoopMillis - lastButtonCheck > 100) {
         bool buttonIsCurrentlyPressed = (digitalRead(PAIRING_BUTTON_PIN) == LOW);
         if (buttonIsCurrentlyPressed && !buttonWasPressedState) {
@@ -332,5 +338,5 @@ void loop() {
         lastSseSendTime = currentLoopMillis;
     }
 
-    vTaskDelay(pdMS_TO_TICKS(50));
+    vTaskDelay(pdMS_TO_TICKS(500));
 }
