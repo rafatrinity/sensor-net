@@ -1,32 +1,8 @@
 #include "data/targetDataManager.hpp"
-#include <stdio.h> // Para sscanf
-
-// Definir LOG_LEVEL_* se não estiver usando um logger centralizado ainda
-#ifndef LOG_LEVEL_INFO
-#define LOG_LEVEL_INFO 2 // Definir um valor (ex: 2)
-#endif
-#ifndef LOG_LEVEL_WARN
-#define LOG_LEVEL_WARN 3
-#endif
-#ifndef LOG_LEVEL_ERROR
-#define LOG_LEVEL_ERROR 4
-#endif
-
-// Função de log simples temporária (substituir pelo Logger depois)
-static void temp_log(int level, const char *format, ...)
-{
-  // Log apenas INFO, WARN, ERROR por enquanto
-  if (level >= LOG_LEVEL_INFO) {
-    char buffer[256];
-    va_list args;
-    va_start(args, format);
-    vsnprintf(buffer, sizeof(buffer), format, args);
-    va_end(args);
-    Serial.print(level == LOG_LEVEL_INFO ? "[INFO] " : (level == LOG_LEVEL_WARN ? "[WARN] " : "[ERROR] "));
-    Serial.print("TargetMgr: ");
-    Serial.println(buffer);
-  }
-}
+#include "utils/logger.hpp"
+#include <stdio.h>
+#include <string.h>
+#include <math.h>
 
 namespace GrowController
 {
@@ -37,14 +13,13 @@ namespace GrowController
     dataMutex = xSemaphoreCreateMutex();
     if (dataMutex == nullptr)
     {
-      temp_log(LOG_LEVEL_ERROR, "Failed to create data mutex!");
-      // Lidar com falha crítica? Abortar?
+      Logger::error("TargetMgr: Failed to create data mutex!");
     }
     // Inicializar struct tm com zeros
-    memset(&currentTargets.lightOnTime, 0, sizeof(struct tm)); 
+    memset(&currentTargets.lightOnTime, 0, sizeof(struct tm));
     memset(&currentTargets.lightOffTime, 0, sizeof(struct tm));
     // Outros floats já inicializam como NAN no HPP
-    temp_log(LOG_LEVEL_INFO, "TargetDataManager initialized."); // Use Logger::info depois
+    Logger::info("TargetMgr: TargetDataManager initialized.");
   }
 
   // --- Destrutor ---
@@ -62,14 +37,12 @@ namespace GrowController
     bool updated = false;
     if (dataMutex == nullptr)
     {
-      temp_log(LOG_LEVEL_ERROR, "Mutex not initialized in updateTargetsFromJson!");
+      Logger::error("TargetMgr: Mutex not initialized in updateTargetsFromJson!");
       return false;
     }
 
-    // Usar portMAX_DELAY para escrita, pois é uma operação crítica
     if (xSemaphoreTake(dataMutex, portMAX_DELAY) == pdTRUE)
     {
-      // Atualiza os valores usando os helpers
       updated |= _updateFloatValue("airHumidity", doc, currentTargets.airHumidity);
       updated |= _updateFloatValue("vpd", doc, currentTargets.vpd);
       updated |= _updateFloatValue("soilHumidity", doc, currentTargets.soilHumidity);
@@ -81,17 +54,16 @@ namespace GrowController
 
       if (updated)
       {
-        temp_log(LOG_LEVEL_INFO, "Targets updated via JSON."); // Log info opcional
+        Logger::info("TargetMgr: Targets updated via JSON.");
       }
       else
       {
-        temp_log(LOG_LEVEL_WARN, "Received JSON did not contain valid target keys/values.");
+        Logger::warn("TargetMgr: Received JSON did not contain valid target keys/values or values were unchanged.");
       }
     }
     else
     {
-      temp_log(LOG_LEVEL_ERROR, "Failed to take mutex for updateTargetsFromJson!");
-      // Isso não deveria acontecer com portMAX_DELAY a menos que haja um problema sério
+      Logger::error("TargetMgr: Failed to take mutex for updateTargetsFromJson!");
     }
     return updated;
   }
@@ -99,26 +71,24 @@ namespace GrowController
   // --- getTargets ---
   TargetValues TargetDataManager::getTargets() const
   {
-    TargetValues localCopy = {}; // Inicializa com defaults (NAN/0)
-    // Inicializa struct tm com zeros
+    TargetValues localCopy = {};
     memset(&localCopy.lightOnTime, 0, sizeof(struct tm));
     memset(&localCopy.lightOffTime, 0, sizeof(struct tm));
 
     if (dataMutex == nullptr)
     {
-      temp_log(LOG_LEVEL_ERROR, "Mutex not initialized in getTargets!");
-      return localCopy; // Retorna default
+      Logger::error("TargetMgr: Mutex not initialized in getTargets!");
+      return localCopy;
     }
 
     if (xSemaphoreTake(dataMutex, mutexTimeout) == pdTRUE)
     {
-      localCopy = currentTargets; // Cópia da struct
+      localCopy = currentTargets;
       xSemaphoreGive(dataMutex);
     }
     else
     {
-      temp_log(LOG_LEVEL_WARN, "Failed to take mutex for getTargets within timeout.");
-      // Retorna a cópia inicializada com defaults/NAN
+      Logger::warn("TargetMgr: Failed to take mutex for getTargets within timeout.");
     }
     return localCopy;
   }
@@ -129,7 +99,7 @@ namespace GrowController
     float value = NAN;
     if (dataMutex == nullptr)
     {
-      temp_log(LOG_LEVEL_ERROR, "Mutex not initialized in getTargetAirHumidity!");
+      Logger::error("TargetMgr: Mutex not initialized in getTargetAirHumidity!");
       return NAN;
     }
 
@@ -140,7 +110,7 @@ namespace GrowController
     }
     else
     {
-      temp_log(LOG_LEVEL_WARN, "Failed to take mutex for getTargetAirHumidity within timeout.");
+      Logger::warn("TargetMgr: Failed to take mutex for getTargetAirHumidity within timeout.");
     }
     return value;
   }
@@ -148,21 +118,21 @@ namespace GrowController
   // --- getLightOnTime ---
   struct tm TargetDataManager::getLightOnTime() const
   {
-    struct tm timeCopy = {}; // Inicializa com zeros
+    struct tm timeCopy = {};
     if (dataMutex == nullptr)
     {
-      temp_log(LOG_LEVEL_ERROR, "Mutex not initialized in getLightOnTime!");
+      Logger::error("TargetMgr: Mutex not initialized in getLightOnTime!");
       return timeCopy;
     }
 
     if (xSemaphoreTake(dataMutex, mutexTimeout) == pdTRUE)
     {
-      timeCopy = currentTargets.lightOnTime; // Cópia da struct
+      timeCopy = currentTargets.lightOnTime;
       xSemaphoreGive(dataMutex);
     }
     else
     {
-      temp_log(LOG_LEVEL_WARN, "Failed to take mutex for getLightOnTime within timeout.");
+      Logger::warn("TargetMgr: Failed to take mutex for getLightOnTime within timeout.");
     }
     return timeCopy;
   }
@@ -170,20 +140,20 @@ namespace GrowController
   // --- getLightOffTime ---
   struct tm TargetDataManager::getLightOffTime() const
   {
-    struct tm timeCopy = {}; // Inicializa com zeros
+    struct tm timeCopy = {};
     if (dataMutex == nullptr)
     {
-      temp_log(LOG_LEVEL_ERROR, "Mutex not initialized in getLightOffTime!");
+      Logger::error("TargetMgr: Mutex not initialized in getLightOffTime!");
       return timeCopy;
     }
     if (xSemaphoreTake(dataMutex, mutexTimeout) == pdTRUE)
     {
-      timeCopy = currentTargets.lightOffTime; // Cópia da struct
+      timeCopy = currentTargets.lightOffTime;
       xSemaphoreGive(dataMutex);
     }
     else
     {
-      temp_log(LOG_LEVEL_WARN, "Failed to take mutex for getLightOffTime within timeout.");
+      Logger::warn("TargetMgr: Failed to take mutex for getLightOffTime within timeout.");
     }
     return timeCopy;
   }
@@ -191,46 +161,55 @@ namespace GrowController
   // --- Helper _updateFloatValue ---
   bool TargetDataManager::_updateFloatValue(const char *key, const JsonDocument &doc, float &outValue)
   {
-    if (!doc[key].isNull() && doc[key].is<float>())
+    // Usa doc[key].is<float>() que já verifica existência e tipo.
+    if (doc[key].is<float>())
     {
-      outValue = doc[key].as<float>();
-      temp_log(LOG_LEVEL_INFO, "Updated %s to: %.2f", key, outValue); // Log de debug opcional
-      return true;
+      float newValue = doc[key].as<float>();
+      if (isnan(outValue) != isnan(newValue) || (!isnan(outValue) && !isnan(newValue) && fabs(outValue - newValue) > 1e-6)) {
+          outValue = newValue;
+          Logger::debug("TargetMgr: Updated %s to: %.2f", key, outValue);
+          return true;
+      }
     }
-    // Não logar erro se a chave não existir, apenas se existir mas for do tipo errado
-    if (!doc[key].isNull() && !doc[key].is<float>())
+    // Se a chave existe (não é null) mas não é float, então é um tipo errado.
+    else if (!doc[key].isNull())
     {
-      temp_log(LOG_LEVEL_WARN, "JSON key '%s' exists but is not a float.", key);
+      Logger::warn("TargetMgr: JSON key '%s' exists but is not a float. Value: %s", key, doc[key].as<String>().c_str());
     }
+    // Se doc[key].isNull() for true, a chave não existe ou seu valor é explicitamente null.
+    // Nesses casos, não fazemos nada e não logamos warning, apenas retornamos false.
     return false;
   }
 
   // --- Helper _updateTimeValue ---
   bool TargetDataManager::_updateTimeValue(const char *key, const JsonDocument &doc, struct tm &outValue)
   {
-    if (!doc[key].isNull() && doc[key].is<String>())
+    // Usa doc[key].is<String>() que já verifica existência e tipo.
+    if (doc[key].is<String>())
     {
       int h = -1, m = -1;
-      // Usar as<const char*> para evitar cópia desnecessária da String
       int result = sscanf(doc[key].as<const char *>(), "%d:%d", &h, &m);
       if (result == 2 && h >= 0 && h <= 23 && m >= 0 && m <= 59)
       {
-        outValue.tm_hour = h;
-        outValue.tm_min = m;
-        // Não mexer nos outros campos de tm (tm_sec, tm_year, etc.)
-        temp_log(LOG_LEVEL_INFO, "Updated %s to: %02d:%02d", key, h, m); // Log de debug opcional
-        return true;
+        if (outValue.tm_hour != h || outValue.tm_min != m) {
+            outValue.tm_hour = h;
+            outValue.tm_min = m;
+            Logger::debug("TargetMgr: Updated %s to: %02d:%02d", key, h, m);
+            return true;
+        }
       }
       else
       {
-        temp_log(LOG_LEVEL_WARN, "Failed to parse time string for key '%s'. Expected HH:MM, got: %s", key, doc[key].as<const char *>());
+        Logger::warn("TargetMgr: Failed to parse time string for key '%s'. Expected HH:MM, got: %s", key, doc[key].as<const char *>());
       }
     }
-    // Logar se existir mas não for string?
-    if (!doc[key].isNull() && !doc[key].is<String>())
+    // Se a chave existe (não é null) mas não é String, então é um tipo errado.
+    else if (!doc[key].isNull())
     {
-      temp_log(LOG_LEVEL_WARN, "JSON key '%s' exists but is not a string.", key);
+      Logger::warn("TargetMgr: JSON key '%s' exists but is not a String. Value: %s", key, doc[key].as<String>().c_str());
     }
+    // Se doc[key].isNull() for true, a chave não existe ou seu valor é explicitamente null.
+    // Nesses casos, não fazemos nada e não logamos warning, apenas retornamos false.
     return false;
   }
 
