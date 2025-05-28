@@ -6,6 +6,8 @@
 #include "freertos/FreeRTOS.h"
 #include "freertos/semphr.h"
 #include <Arduino.h> // Para Serial (logs de erro) e memset
+#include "nvs_flash.h"
+#include "nvs.h"
 
 namespace GrowController
 {
@@ -81,6 +83,9 @@ namespace GrowController
     // Adicione getters para vpd, soilHumidity, temperature se forem necessários individualmente
 
   private:
+    void _loadTargetsFromNVS();
+    void _saveTargetsToNVS();
+
     /**
      * @brief Helper interno para obter um valor float do JSON de forma segura.
      * @param key A chave JSON.
@@ -104,6 +109,8 @@ namespace GrowController
     TargetValues currentTargets;                              // Armazena os valores
     mutable SemaphoreHandle_t dataMutex;                      // Mutex para proteger currentTargets (mutable para getters const)
     static const TickType_t mutexTimeout = pdMS_TO_TICKS(200); // Timeout para leituras
+    static const char* NVS_NAMESPACE;
+    nvs_handle_t _nvsHandle;
   };
 
 } // namespace GrowController
