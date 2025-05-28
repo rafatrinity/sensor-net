@@ -1,5 +1,6 @@
 // src/actuators/actuatorManager.cpp
 #include "actuatorManager.hpp"
+#include "logger.hpp"
 #include <Arduino.h>           // Para pinMode, digitalWrite, Serial, etc.
 #include <math.h>              // Para isnan
 #include <time.h>              // Para struct tm
@@ -37,30 +38,30 @@ ActuatorManager::~ActuatorManager() {
         vTaskDelete(humidityTaskHandle);
         humidityTaskHandle = nullptr;
     }
-    Serial.println("ActuatorManager: Destroyed.");
+    Logger::info("ActuatorManager: Destroyed.");
 }
 
 // --- Inicialização ---
 
 bool ActuatorManager::initialize() {
      if (initialized) {
-        Serial.println("ActuatorManager WARN: Already initialized.");
+        Logger::warn("ActuatorManager: Already initialized.");
         return true;
     }
-    Serial.println("ActuatorManager: Initializing Actuator GPIOs...");
+    Logger::info("ActuatorManager: Initializing Actuator GPIOs...");
 
     // Configura Pino da Luz
-    Serial.printf(" - Light Control Pin: %d\n", gpioConfig.lightControlPin);
+    Logger::info(" - Light Control Pin: %d", gpioConfig.lightControlPin);
     pinMode(gpioConfig.lightControlPin, OUTPUT);
     digitalWrite(gpioConfig.lightControlPin, LOW); // Estado inicial desligado
 
     // Configura Pino de Umidade
-    Serial.printf(" - Humidity Control Pin: %d\n", gpioConfig.humidityControlPin);
+    Logger::info(" - Humidity Control Pin: %d", gpioConfig.humidityControlPin);
     pinMode(gpioConfig.humidityControlPin, OUTPUT);
     digitalWrite(gpioConfig.humidityControlPin, LOW); // Estado inicial desligado
 
     initialized = true;
-    Serial.println("ActuatorManager: GPIOs Initialized.");
+    Logger::info("ActuatorManager: GPIOs Initialized.");
     return true; // Assumindo sucesso
 }
 
@@ -75,7 +76,7 @@ void ActuatorManager::checkAndControlLight(const struct tm& lightOn, const struc
     struct tm timeinfo = {0};
     // <<< USA O MEMBRO timeService injetado para chamar getCurrentTime
     if (!timeService.getCurrentTime(timeinfo)) {
-        Serial.println("ActuatorManager WARN: Failed to get current time for light control!");
+        Logger::warn("ActuatorManager: Failed to get current time for light control!");
         return;
     }
 
@@ -101,7 +102,7 @@ void ActuatorManager::checkAndControlLight(const struct tm& lightOn, const struc
     digitalWrite(lightPin, desiredState);
 
     if (desiredState != this->lastLightState) {
-        Serial.printf("ActuatorManager: Light state changed to %s (Pin: %d, Schedule: %02d:%02d-%02d:%02d, Now: %02d:%02d)\n",
+        Logger::info("ActuatorManager: Light state changed to %s (Pin: %d, Schedule: %02d:%02d-%02d:%02d, Now: %02d:%02d)",
                       shouldBeOn ? "ON" : "OFF",
                       lightPin,
                       lightOn.tm_hour, lightOn.tm_min,
@@ -116,7 +117,7 @@ void ActuatorManager::checkAndControlHumidity(float currentHumidity, float targe
     if (isnan(currentHumidity) || isnan(targetHumidity) || targetHumidity <= 0.0f) {
         if (digitalRead(humidityPin) == HIGH) {
             digitalWrite(humidityPin, LOW);
-            Serial.printf("ActuatorManager: Humidifier turned OFF due to invalid data (Current: %.1f, Target: %.1f, Pin: %d)\n",
+            Logger::info("ActuatorManager: Humidifier turned OFF due to invalid data (Current: %.1f, Target: %.1f, Pin: %d)",
                           currentHumidity, targetHumidity, humidityPin);
         }
         return;
@@ -129,7 +130,7 @@ void ActuatorManager::checkAndControlHumidity(float currentHumidity, float targe
 
     if (desiredState != currentState) {
         digitalWrite(humidityPin, desiredState);
-        Serial.printf("ActuatorManager: Humidifier state changed to %s (Current: %.1f%%, Target: %.1f%%, Pin: %d)\n",
+        Logger::info("ActuatorManager: Humidifier state changed to %s (Current: %.1f%%, Target: %.1f%%, Pin: %d)",
                       shouldBeOn ? "ON" : "OFF",
                       currentHumidity, targetHumidity, humidityPin);
     }
@@ -142,15 +143,15 @@ bool ActuatorManager::startControlTasks(UBaseType_t lightTaskPriority,
                                         uint32_t stackSize)
 {
      if (!initialized) {
-         Serial.println("ActuatorManager ERROR: Cannot start tasks, manager not initialized.");
+         Logger::error("ActuatorManager: Cannot start tasks, manager not initialized.");
          return false;
     }
     if (lightTaskHandle != nullptr || humidityTaskHandle != nullptr) {
-        Serial.println("ActuatorManager WARN: Tasks already started.");
+        Logger::warn("ActuatorManager: Tasks already started.");
         return true; // Ou false?
     }
 
-    Serial.println("ActuatorManager: Starting control tasks...");
+    Logger::info("ActuatorManager: Starting control tasks...");
     bool success = true;
 
     // Inicia Tarefa de Luz
@@ -164,8 +165,7 @@ bool ActuatorManager::startControlTasks(UBaseType_t lightTaskPriority,
     );
     if (lightResult != pdPASS) {
         lightTaskHandle = nullptr;
-        Serial.print("ActuatorManager ERROR: Failed to create Light Control task! Code: ");
-        Serial.println(lightResult);
+        Logger::error("ActuatorManager: Failed to create Light Control task! Code: %d", lightResult);
         success = false;
     }
 
@@ -180,13 +180,12 @@ bool ActuatorManager::startControlTasks(UBaseType_t lightTaskPriority,
     );
      if (humidityResult != pdPASS) {
         humidityTaskHandle = nullptr;
-        Serial.print("ActuatorManager ERROR: Failed to create Humidity Control task! Code: ");
-        Serial.println(humidityResult);
+        Logger::error("ActuatorManager: Failed to create Humidity Control task! Code: %d", humidityResult);
         success = false;
     }
 
     if (success) {
-        Serial.println("ActuatorManager: Control tasks started.");
+        Logger::info("ActuatorManager: Control tasks started.");
     } else {
          // Se uma falhou, talvez parar a outra?
          if (lightTaskHandle) { vTaskDelete(lightTaskHandle); lightTaskHandle = nullptr; }
@@ -208,7 +207,7 @@ void ActuatorManager::lightControlTaskWrapper(void* pvParameters) {
 }
 
 void ActuatorManager::runLightControlTask() {
-    Serial.println("ActuatorManager: Light Control Task started.");
+    Logger::info("ActuatorManager: Light Control Task started.");
     while (true) {
         // Obtém alvos do TargetDataManager injetado
         struct tm onTime = targetDataManager.getLightOnTime();
@@ -231,7 +230,7 @@ void ActuatorManager::humidityControlTaskWrapper(void* pvParameters) {
 }
 
 void ActuatorManager::runHumidityControlTask() {
-    Serial.println("ActuatorManager: Humidity Control Task started.");
+    Logger::info("ActuatorManager: Humidity Control Task started.");
     while (true) {
         // Obtém umidade atual do SensorManager injetado (THREAD-SAFE getter)
         float currentAirHumidity = sensorManager.getHumidity();
