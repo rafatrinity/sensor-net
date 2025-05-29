@@ -10,6 +10,7 @@
 #include "network/webServerManager.hpp"
 #include "data/dataHistoryManager.hpp"
 #include "utils/logger.hpp"
+#include "alerts/AlertManager.hpp"
 
 #include <WiFi.h>
 #include <Wire.h>
@@ -35,6 +36,8 @@ GrowController::MqttManager mqttMgr(appConfig.mqtt, targetManager);
 GrowController::SensorManager sensorMgr(appConfig.sensor, timeService, &dataHistoryMgr, &displayMgr, &mqttMgr);
 GrowController::ActuatorManager actuatorMgr(appConfig.gpioControl, targetManager, sensorMgr, timeService);
 GrowController::WebServerManager webServerManager(HTTP_PORT, &sensorMgr, &targetManager, &actuatorMgr, &dataHistoryMgr);
+// Add AlertManager instance after its dependencies:
+GrowController::AlertManager alertManager(&sensorMgr, &targetManager);
 
 BLEServer* pServer = nullptr;
 BLECharacteristic* pCharacteristic = nullptr;
@@ -212,6 +215,13 @@ void setup() {
         GrowController::Logger::warn("Skipping Web Server start (No WiFi or LittleFS not mounted).");
     }
 
+    if (wifiOk && !bleAdvertising) { // Ensure WiFi is connected and not in BLE pairing mode
+        GrowController::Logger::info("Initializing Alert Manager...");
+        alertManager.begin(); // Initialize the Telegram bot and load config
+    } else {
+        GrowController::Logger::warn("Skipping Alert Manager initialization (WiFi not connected or in BLE mode).");
+    }
+
     if (!bleAdvertising) {
         GrowController::Logger::info("Setting up MQTT Manager...");
         // mqttMgr.setup();
@@ -338,6 +348,11 @@ void loop() {
     }
 
     webServerManager.handlePeriodicEvents();
+
+    // Call AlertManager to check for alert conditions
+    if (wifiOk && !bleAdvertising) { // Only check alerts if WiFi is up and not in BLE mode
+        alertManager.checkAlerts();
+    }
 
     vTaskDelay(pdMS_TO_TICKS(500));
 }
