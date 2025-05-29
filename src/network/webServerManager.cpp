@@ -318,8 +318,7 @@ void WebServerManager::begin() {
                     return;
                 }
 
-                if (!doc.containsKey("botToken") || !doc.containsKey("chatId") || 
-                    !doc["botToken"].is<String>() || !doc["chatId"].is<String>()) {
+                if (!doc["botToken"].is<String>() || !doc["chatId"].is<String>()) {
                     Logger::error("/api/telegram-config POST: Missing or invalid 'botToken' or 'chatId'.");
                     request->send(400, "application/json", "{\"error\":\"Missing or invalid 'botToken' or 'chatId' fields\"}");
                     return;
