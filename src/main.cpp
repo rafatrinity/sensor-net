@@ -125,7 +125,7 @@ void activatePairingMode() {
 
 void setup() {
     Serial.begin(BAUD);
-    GrowController::Logger::init(Serial, GrowController::LogLevel::WARN);
+    GrowController::Logger::init(Serial, GrowController::LogLevel::DEBUG);
     GrowController::Logger::info("\n--- Booting Application ---");
     GrowController::Logger::info("Board: %s", BOARD_NAME);
     GrowController::Logger::info("Firmware Version: %s %s", __DATE__, __TIME__);
