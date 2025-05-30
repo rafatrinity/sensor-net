@@ -76,31 +76,71 @@
                     </div>
                     <div class="card-body">
                         <form id="targets-form">
-                            <div class="mb-3">
-                                <label for="target-alert-temperature" class="form-label">Temperatura Alvo para Alertas (°C)</label>
-                                <input type="number" class="form-control" id="target-alert-temperature" step="0.1" min="-20" max="60" required>
+                            <div class="accordion" id="accordionTargets">
+                                <!-- Item do Accordion: Temperatura -->
+                                <div class="accordion-item">
+                                    <h2 class="accordion-header" id="headingTemperature">
+                                        <button class="accordion-button" type="button" data-bs-toggle="collapse" data-bs-target="#collapseTemperature" aria-expanded="true" aria-controls="collapseTemperature">
+                                            Configurações de Temperatura
+                                        </button>
+                                    </h2>
+                                    <div id="collapseTemperature" class="accordion-collapse collapse show" aria-labelledby="headingTemperature" data-bs-parent="#accordionTargets">
+                                        <div class="accordion-body">
+                                            <div class="mb-3">
+                                                <label for="target-alert-temperature" class="form-label">Temperatura Alvo para Alertas (°C)</label>
+                                                <input type="number" class="form-control" id="target-alert-temperature" step="0.1" min="-20" max="60" required>
+                                            </div>
+                                            <div class="mb-3">
+                                                <label for="target-temp-alert-threshold" class="form-label">Tolerância de Alerta de Temperatura (+/- °C)</label>
+                                                <input type="number" class="form-control" id="target-temp-alert-threshold" step="0.1" min="0" max="20" required>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+
+                                <!-- Item do Accordion: Umidade do Ar -->
+                                <div class="accordion-item">
+                                    <h2 class="accordion-header" id="headingAirHumidity">
+                                        <button class="accordion-button collapsed" type="button" data-bs-toggle="collapse" data-bs-target="#collapseAirHumidity" aria-expanded="false" aria-controls="collapseAirHumidity">
+                                            Configurações de Umidade do Ar
+                                        </button>
+                                    </h2>
+                                    <div id="collapseAirHumidity" class="accordion-collapse collapse" aria-labelledby="headingAirHumidity" data-bs-parent="#accordionTargets">
+                                        <div class="accordion-body">
+                                            <div class="mb-3">
+                                                <label for="target-air-humidity" class="form-label">Umidade do Ar Alvo (%)</label>
+                                                <input type="number" class="form-control" id="target-air-humidity" step="0.1" min="0" max="100" required>
+                                            </div>
+                                            <div class="mb-3">
+                                                <label for="target-hum-alert-threshold" class="form-label">Tolerância de Alerta de Umidade (+/- %)</label>
+                                                <input type="number" class="form-control" id="target-hum-alert-threshold" step="0.1" min="0" max="30" required>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+
+                                <!-- Item do Accordion: Iluminação -->
+                                <div class="accordion-item">
+                                    <h2 class="accordion-header" id="headingLight">
+                                        <button class="accordion-button collapsed" type="button" data-bs-toggle="collapse" data-bs-target="#collapseLight" aria-expanded="false" aria-controls="collapseLight">
+                                            Configurações de Iluminação
+                                        </button>
+                                    </h2>
+                                    <div id="collapseLight" class="accordion-collapse collapse" aria-labelledby="headingLight" data-bs-parent="#accordionTargets">
+                                        <div class="accordion-body">
+                                            <div class="mb-3">
+                                                <label for="target-light-on" class="form-label">Ligar Luz às (HH:MM)</label>
+                                                <input type="time" class="form-control" id="target-light-on" required>
+                                            </div>
+                                            <div class="mb-3">
+                                                <label for="target-light-off" class="form-label">Desligar Luz às (HH:MM)</label>
+                                                <input type="time" class="form-control" id="target-light-off" required>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
                             </div>
-                            <div class="mb-3">
-                                <label for="target-temp-alert-threshold" class="form-label">Tolerância de Alerta de Temperatura (+/- °C)</label>
-                                <input type="number" class="form-control" id="target-temp-alert-threshold" step="0.1" min="0" max="20" required>
-                            </div>
-                            <div class="mb-3">
-                                <label for="target-air-humidity" class="form-label">Umidade do Ar Alvo (%)</label>
-                                <input type="number" class="form-control" id="target-air-humidity" step="0.1" min="0" max="100" required>
-                            </div>
-                            <div class="mb-3">
-                                <label for="target-hum-alert-threshold" class="form-label">Tolerância de Alerta de Umidade (+/- %)</label>
-                                <input type="number" class="form-control" id="target-hum-alert-threshold" step="0.1" min="0" max="30" required>
-                            </div>
-                            <div class="mb-3">
-                                <label for="target-light-on" class="form-label">Ligar Luz às (HH:MM)</label>
-                                <input type="time" class="form-control" id="target-light-on" required>
-                            </div>
-                            <div class="mb-3">
-                                <label for="target-light-off" class="form-label">Desligar Luz às (HH:MM)</label>
-                                <input type="time" class="form-control" id="target-light-off" required>
-                            </div>
-                            <button type="submit" class="btn btn-primary">Atualizar Alvos</button>
+                            <button type="submit" class="btn btn-primary mt-3">Atualizar Alvos</button>
                         </form>
                         <div id="form-message" class="mt-3"></div>
                     </div>
