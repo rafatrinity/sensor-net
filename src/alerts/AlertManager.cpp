@@ -22,21 +22,31 @@ AlertManager::AlertManager(SensorManager* sensorMgr, TargetDataManager* targetMg
 }
 
 void AlertManager::begin() {
+    Logger::info("AlertManager: Iniciando configuração...");
+    
     botToken_ = targetDataManager_->getTelegramBotToken();
     chatId_ = targetDataManager_->getTelegramChatId();
 
+    Logger::info("AlertManager: Token obtido [%s...], ChatID obtido [%s]", 
+                botToken_.isEmpty() ? "vazio" : botToken_.substring(0,8).c_str(),
+                chatId_.isEmpty() ? "vazio" : chatId_.c_str());
+
     if (!botToken_.isEmpty() && !chatId_.isEmpty()) {
-        // Configure WiFiClientSecure for ESP32
-        // clientSecure_.setCACert(TELEGRAM_CERTIFICATE_ROOT); // Optional: for certificate pinning
-        // For ESP32, setInsecure() can be used if not doing certificate pinning,
-        // but it's less secure. Proper certificate handling is recommended for production.
-        clientSecure.setInsecure(); // For simplicity in this example. NOT RECOMMENDED FOR PRODUCTION.
+        Logger::info("AlertManager: Configurando conexão segura...");
+        clientSecure.setInsecure();
         
-        // bot_ = new UniversalTelegramBot(botToken_, clientSecure_);
-        // Or if bot_ptr is global/static:
         if (bot_ptr == nullptr) {
+            Logger::info("AlertManager: Criando nova instância do bot...");
             bot_ptr = new UniversalTelegramBot(botToken_, clientSecure);
-        } else { // Update token if it changed
+            if (bot_ptr) {
+                Logger::info("AlertManager: Bot Telegram inicializado com sucesso!");
+                sendTelegramMessage("🟢 Sistema de alertas do GrowController iniciado.");
+            } else {
+                Logger::error("AlertManager: Falha ao criar instância do bot!");
+            }
+        } else {
+            Logger::info("AlertManager: Bot já existe, atualizando configuração...");
+            // Update token if it changed
             //delete bot_ptr; // this might invalidate clientSecure if it was passed by pointer
             //bot_ptr = new UniversalTelegramBot(botToken_, clientSecure);
             // Simpler: assume token doesn't change after first init or handle bot recreation carefully.
@@ -52,149 +62,170 @@ void AlertManager::begin() {
             Logger::error("AlertManager: Failed to initialize Telegram Bot.");
         }
     } else {
-        Logger::warn("AlertManager: Telegram Bot Token or Chat ID is not configured. Alerts disabled.");
+        Logger::warn("AlertManager: Token ou ChatID do Telegram não configurados. Sistema de alertas desabilitado.");
     }
 }
 
 void AlertManager::sendTelegramMessage(const String& message) {
-    // if (!bot_ || botToken_.isEmpty() || chatId_.isEmpty()) { // if bot_ is a member
-    if (!bot_ptr || botToken_.isEmpty() || chatId_.isEmpty()) { // if bot_ptr is global
-        // Logger::debug("AlertManager: Telegram not configured or bot not initialized, message not sent: %s", message.c_str());
+    if (!bot_ptr || botToken_.isEmpty() || chatId_.isEmpty()) {
+        Logger::error("AlertManager: Tentativa de envio de mensagem com configuração inválida");
+        Logger::debug("AlertManager: Estado - Bot: %s, Token: %s, ChatID: %s",
+                     bot_ptr ? "criado" : "nulo",
+                     botToken_.isEmpty() ? "vazio" : "presente",
+                     chatId_.isEmpty() ? "vazio" : "presente");
         return;
     }
 
-    Logger::info("AlertManager: Sending Telegram message: %s", message.c_str());
-    // if (bot_->sendMessage(chatId_, message, "")) { // if bot_ is a member
-    if (bot_ptr->sendMessage(chatId_, message, "")) { // if bot_ptr is global
-        Logger::info("AlertManager: Telegram message sent successfully.");
+    Logger::info("AlertManager: Enviando mensagem para Telegram [ChatID: %s]", chatId_.c_str());
+    Logger::debug("AlertManager: Conteúdo da mensagem: %s", message.c_str());
+
+    if (bot_ptr->sendMessage(chatId_, message, "")) {
+        Logger::info("AlertManager: Mensagem enviada com sucesso!");
     } else {
-        Logger::warn("AlertManager: Failed to send Telegram message.");
-        // Consider logging bot_->last_error_message or similar if available
+        Logger::error("AlertManager: Falha ao enviar mensagem para o Telegram");
+        // Tenta enviar uma nova mensagem em caso de erro
+        if (bot_ptr->sendMessage(chatId_, "⚠️ Erro ao enviar mensagem anterior", "")) {
+            Logger::info("AlertManager: Mensagem de erro enviada com sucesso");
+        } else {
+            Logger::error("AlertManager: Falha completa na comunicação com Telegram");
+        }
     }
 }
 
 void AlertManager::checkAlerts() {
     if (!sensorManager_ || !targetDataManager_) {
-        // Logger::debug("AlertManager: Managers not available.");
+        Logger::error("AlertManager: Gerenciadores de sensor ou alvos não disponíveis!");
         return;
     }
     
-    // Refresh token and chatID in case they were updated via UI
-    // This might be inefficient if called very frequently. Consider a better way if needed.
     String currentToken = targetDataManager_->getTelegramBotToken();
     String currentChatId = targetDataManager_->getTelegramChatId();
 
     if (currentToken.isEmpty() || currentChatId.isEmpty()) {
-        // Logger::debug("AlertManager: Telegram not configured. Skipping alert checks.");
-        if (bot_ptr) { // If it was configured and now it's not, clean up.
+        Logger::debug("AlertManager: Configuração do Telegram não encontrada [Token: %s, ChatID: %s]", 
+                     currentToken.isEmpty() ? "vazio" : "presente",
+                     currentChatId.isEmpty() ? "vazio" : "presente");
+        if (bot_ptr) {
             delete bot_ptr;
             bot_ptr = nullptr;
-            Logger::info("AlertManager: Telegram configuration removed, bot instance deleted.");
+            Logger::info("AlertManager: Bot desativado por falta de configuração");
         }
-        botToken_ = ""; // Clear local copies
+        botToken_ = "";
         chatId_ = "";
         return;
     }
 
-    // If config changed, re-initialize bot (simple re-init on change)
+    // Verifica se a configuração mudou
     if (currentToken != botToken_ || currentChatId != chatId_) {
-        Logger::info("AlertManager: Telegram configuration changed. Re-initializing bot.");
+        Logger::info("AlertManager: Mudança na configuração detectada");
+        Logger::debug("AlertManager: Token antigo [%s...] -> novo [%s...]", 
+                     botToken_.isEmpty() ? "vazio" : botToken_.substring(0,8).c_str(),
+                     currentToken.substring(0,8).c_str());
+        
         if (bot_ptr) {
             delete bot_ptr;
             bot_ptr = nullptr;
+            Logger::info("AlertManager: Instância antiga do bot removida");
         }
+
         botToken_ = currentToken;
         chatId_ = currentChatId;
-        // Call begin again, or parts of it
-        clientSecure.setInsecure(); // Ensure client is set up for new bot instance
+        
+        clientSecure.setInsecure();
         bot_ptr = new UniversalTelegramBot(botToken_, clientSecure);
+        
         if (bot_ptr) {
-            Logger::info("AlertManager: Telegram Bot re-initialized with new config.");
+            Logger::info("AlertManager: Bot reinicializado com nova configuração");
+            sendTelegramMessage("🔄 Configuração do sistema de alertas atualizada");
         } else {
-            Logger::error("AlertManager: Failed to re-initialize Telegram Bot with new config.");
-            return; // Can't send alerts if bot fails
+            Logger::error("AlertManager: Falha ao reinicializar bot com nova configuração");
+            return;
         }
     }
-    
-    // If bot_ptr is still null after trying to init/re-init, means setup failed.
+
     if (!bot_ptr) {
-        // Logger::debug("AlertManager: Bot not initialized. Skipping alert checks.");
+        Logger::error("AlertManager: Bot não inicializado, verificação de alertas cancelada");
         return;
     }
 
+    // Leitura dos sensores
     float currentTemperature = sensorManager_->getTemperature();
-    float targetTemperature = targetDataManager_->getTargets().temperature; // Base alert temp
+    float targetTemperature = targetDataManager_->getTargets().temperature;
     float tempThreshold = targetDataManager_->getTemperatureAlertThreshold();
 
     float currentHumidity = sensorManager_->getHumidity();
-    float targetHumidity = targetDataManager_->getTargetAirHumidity(); // Base target hum
+    float targetHumidity = targetDataManager_->getTargetAirHumidity();
     float humThreshold = targetDataManager_->getHumidityAlertThreshold();
+
+    Logger::debug("AlertManager: Leituras - Temp: %.1f°C (alvo: %.1f±%.1f°C), Umid: %.1f%% (alvo: %.1f±%.1f%%)",
+                 currentTemperature, targetTemperature, tempThreshold,
+                 currentHumidity, targetHumidity, humThreshold);
 
     unsigned long currentTime = millis();
     String message = "";
 
-    // Temperature Alert Logic
+    // Lógica de alerta de temperatura
     if (!isnan(currentTemperature) && !isnan(targetTemperature) && !isnan(tempThreshold) && tempThreshold > 0) {
         float upperTempLimit = targetTemperature + tempThreshold;
         float lowerTempLimit = targetTemperature - tempThreshold;
 
         if (currentTemperature > upperTempLimit || currentTemperature < lowerTempLimit) {
+            Logger::warn("AlertManager: Temperatura fora dos limites! %.1f°C (limites: %.1f-%.1f°C)",
+                        currentTemperature, lowerTempLimit, upperTempLimit);
+            
             if (!tempAlertActive_ || (currentTime - lastTempAlertSentTime_ > ALERT_RESEND_INTERVAL_MS)) {
-                message = String("ALERTA TEMPERATURA!\n") +
-                          "Atual: " + String(currentTemperature, 1) + "°C\n" +
-                          "Alvo: " + String(targetTemperature, 1) + "°C (±" + String(tempThreshold, 1) + "°C)\n" +
-                          "Limites: " + String(lowerTempLimit, 1) + "°C - " + String(upperTempLimit, 1) + "°C";
+                message = String("⚠️ ALERTA TEMPERATURA!\n") +
+                         "Atual: " + String(currentTemperature, 1) + "°C\n" +
+                         "Alvo: " + String(targetTemperature, 1) + "°C (±" + String(tempThreshold, 1) + "°C)\n" +
+                         "Limites: " + String(lowerTempLimit, 1) + "°C - " + String(upperTempLimit, 1) + "°C";
+                
+                Logger::info("AlertManager: Enviando alerta de temperatura...");
                 sendTelegramMessage(message);
                 tempAlertActive_ = true;
                 lastTempAlertSentTime_ = currentTime;
             }
-        } else {
-            if (tempAlertActive_) {
-                // Optional: Send a "back to normal" message
-                // message = String("Temperatura normalizada.\n") +
-                //           "Atual: " + String(currentTemperature, 1) + "°C";
-                // sendTelegramMessage(message);
-                Logger::info("AlertManager: Temperature is back in range.");
-                tempAlertActive_ = false;
-            }
-        }
-    } else {
-         if (tempAlertActive_) { // If it was active and now data is NAN, consider it resolved or log warning
-            Logger::warn("AlertManager: Temperature data became invalid while alert was active.");
+        } else if (tempAlertActive_) {
+            Logger::info("AlertManager: Temperatura normalizada: %.1f°C", currentTemperature);
+            message = String("✅ Temperatura normalizada\n") +
+                     "Atual: " + String(currentTemperature, 1) + "°C";
+            sendTelegramMessage(message);
             tempAlertActive_ = false;
-         }
+        }
+    } else if (tempAlertActive_) {
+        Logger::warn("AlertManager: Dados de temperatura inválidos durante alerta ativo");
+        tempAlertActive_ = false;
     }
 
-    // Humidity Alert Logic
+    // Lógica de alerta de umidade
     if (!isnan(currentHumidity) && !isnan(targetHumidity) && !isnan(humThreshold) && humThreshold > 0) {
         float upperHumLimit = targetHumidity + humThreshold;
         float lowerHumLimit = targetHumidity - humThreshold;
 
         if (currentHumidity > upperHumLimit || currentHumidity < lowerHumLimit) {
+            Logger::warn("AlertManager: Umidade fora dos limites! %.1f%% (limites: %.1f-%.1f%%)",
+                        currentHumidity, lowerHumLimit, upperHumLimit);
+            
             if (!humAlertActive_ || (currentTime - lastHumAlertSentTime_ > ALERT_RESEND_INTERVAL_MS)) {
-                message = String("ALERTA UMIDADE!\n") +
-                          "Atual: " + String(currentHumidity, 1) + "%\n" +
-                          "Alvo: " + String(targetHumidity, 1) + "% (±" + String(humThreshold, 1) + "%)\n" +
-                          "Limites: " + String(lowerHumLimit, 1) + "% - " + String(upperHumLimit, 1) + "%";
+                message = String("⚠️ ALERTA UMIDADE!\n") +
+                         "Atual: " + String(currentHumidity, 1) + "%\n" +
+                         "Alvo: " + String(targetHumidity, 1) + "% (±" + String(humThreshold, 1) + "%)\n" +
+                         "Limites: " + String(lowerHumLimit, 1) + "% - " + String(upperHumLimit, 1) + "%";
+                
+                Logger::info("AlertManager: Enviando alerta de umidade...");
                 sendTelegramMessage(message);
                 humAlertActive_ = true;
                 lastHumAlertSentTime_ = currentTime;
             }
-        } else {
-            if (humAlertActive_) {
-                // Optional: Send a "back to normal" message
-                // message = String("Umidade normalizada.\n") +
-                //           "Atual: " + String(currentHumidity, 1) + "%";
-                // sendTelegramMessage(message);
-                Logger::info("AlertManager: Humidity is back in range.");
-                humAlertActive_ = false;
-            }
-        }
-    } else {
-        if (humAlertActive_) { // If it was active and now data is NAN, consider it resolved or log warning
-            Logger::warn("AlertManager: Humidity data became invalid while alert was active.");
+        } else if (humAlertActive_) {
+            Logger::info("AlertManager: Umidade normalizada: %.1f%%", currentHumidity);
+            message = String("✅ Umidade normalizada\n") +
+                     "Atual: " + String(currentHumidity, 1) + "%";
+            sendTelegramMessage(message);
             humAlertActive_ = false;
         }
+    } else if (humAlertActive_) {
+        Logger::warn("AlertManager: Dados de umidade inválidos durante alerta ativo");
+        humAlertActive_ = false;
     }
 }
 
