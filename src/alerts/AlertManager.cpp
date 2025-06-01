@@ -22,14 +22,18 @@ AlertManager::AlertManager(SensorManager* sensorMgr, TargetDataManager* targetMg
 }
 
 void AlertManager::begin() {
-    Logger::info("AlertManager: Iniciando configuração...");
+    Logger::info("AlertManager: Iniciando configuração do sistema de alertas...");
     
     botToken_ = targetDataManager_->getTelegramBotToken();
     chatId_ = targetDataManager_->getTelegramChatId();
 
-    Logger::info("AlertManager: Token obtido [%s...], ChatID obtido [%s]", 
-                botToken_.isEmpty() ? "vazio" : botToken_.substring(0,8).c_str(),
-                chatId_.isEmpty() ? "vazio" : chatId_.c_str());
+    Logger::debug("AlertManager: Token completo obtido [%s]", 
+                 botToken_.isEmpty() ? "VAZIO" : botToken_.c_str());
+    Logger::debug("AlertManager: Chat ID obtido [%s]", 
+                 chatId_.isEmpty() ? "VAZIO" : chatId_.c_str());
+    Logger::info("AlertManager: Status da configuração - Token: %s, ChatID: %s", 
+                botToken_.isEmpty() ? "não configurado" : "configurado", 
+                chatId_.isEmpty() ? "não configurado" : "configurado");
 
     if (!botToken_.isEmpty() && !chatId_.isEmpty()) {
         Logger::info("AlertManager: Configurando conexão segura...");
@@ -39,55 +43,58 @@ void AlertManager::begin() {
             Logger::info("AlertManager: Criando nova instância do bot...");
             bot_ptr = new UniversalTelegramBot(botToken_, clientSecure);
             if (bot_ptr) {
-                Logger::info("AlertManager: Bot Telegram inicializado com sucesso!");
+                Logger::info("AlertManager: Bot Telegram inicializado! Últimos 8 caracteres do token: [%s]", 
+                            botToken_.substring(botToken_.length() - 8).c_str());
+                Logger::debug("AlertManager: Testando comunicação com chat ID [%s]...", chatId_.c_str());
                 sendTelegramMessage("🟢 Sistema de alertas do GrowController iniciado.");
             } else {
                 Logger::error("AlertManager: Falha ao criar instância do bot!");
             }
         } else {
-            Logger::info("AlertManager: Bot já existe, atualizando configuração...");
-            // Update token if it changed
-            //delete bot_ptr; // this might invalidate clientSecure if it was passed by pointer
-            //bot_ptr = new UniversalTelegramBot(botToken_, clientSecure);
-            // Simpler: assume token doesn't change after first init or handle bot recreation carefully.
-            // For now, we initialize once. If token/chatId can change at runtime and bot needs re-init,
-            // 'begin' might need to be callable multiple times or handle this.
-        }
-        
-        if (bot_ptr) { // Check if bot_ (or bot_ptr) was initialized
-            Logger::info("AlertManager: Telegram Bot initialized. Token: [%s...], ChatID: [%s]", botToken_.substring(0,5).c_str(), chatId_.c_str());
-            // Optional: Send a startup message
-            // sendTelegramMessage("GrowController alerts activated.");
-        } else {
-            Logger::error("AlertManager: Failed to initialize Telegram Bot.");
+            Logger::info("AlertManager: Bot já existe, mantendo configuração atual...");
+            Logger::debug("AlertManager: Usando token terminado em [%s] e chat ID [%s]", 
+                         botToken_.substring(botToken_.length() - 8).c_str(), 
+                         chatId_.c_str());
         }
     } else {
         Logger::warn("AlertManager: Token ou ChatID do Telegram não configurados. Sistema de alertas desabilitado.");
+        Logger::debug("AlertManager: Token %s, ChatID %s", 
+                     botToken_.isEmpty() ? "está vazio" : "tem " + String(botToken_.length()) + " caracteres",
+                     chatId_.isEmpty() ? "está vazio" : "tem " + String(chatId_.length()) + " caracteres");
     }
 }
 
 void AlertManager::sendTelegramMessage(const String& message) {
     if (!bot_ptr || botToken_.isEmpty() || chatId_.isEmpty()) {
         Logger::error("AlertManager: Tentativa de envio de mensagem com configuração inválida");
-        Logger::debug("AlertManager: Estado - Bot: %s, Token: %s, ChatID: %s",
-                     bot_ptr ? "criado" : "nulo",
-                     botToken_.isEmpty() ? "vazio" : "presente",
-                     chatId_.isEmpty() ? "vazio" : "presente");
+        Logger::debug("AlertManager: Estado atual da configuração:");
+        Logger::debug(" - Bot: %s", bot_ptr ? "instância válida" : "NULO");
+        Logger::debug(" - Token: %s", botToken_.isEmpty() ? "VAZIO" : 
+                     "configurado [últimos 8 caracteres: " + botToken_.substring(botToken_.length() - 8) + "]");
+        Logger::debug(" - ChatID: %s", chatId_.isEmpty() ? "VAZIO" : chatId_.c_str());
         return;
     }
 
-    Logger::info("AlertManager: Enviando mensagem para Telegram [ChatID: %s]", chatId_.c_str());
-    Logger::debug("AlertManager: Conteúdo da mensagem: %s", message.c_str());
+    Logger::info("AlertManager: Enviando mensagem para Telegram...");
+    Logger::debug("AlertManager: Detalhes do envio:");
+    Logger::debug(" - Chat ID destino: [%s]", chatId_.c_str());
+    Logger::debug(" - Token usado: [...%s]", botToken_.substring(botToken_.length() - 8).c_str());
+    Logger::debug(" - Mensagem: %s", message.c_str());
 
     if (bot_ptr->sendMessage(chatId_, message, "")) {
-        Logger::info("AlertManager: Mensagem enviada com sucesso!");
+        Logger::info("AlertManager: Mensagem enviada com sucesso para chat [%s]!", chatId_.c_str());
     } else {
         Logger::error("AlertManager: Falha ao enviar mensagem para o Telegram");
+        Logger::debug("AlertManager: Detalhes da falha - Chat ID: [%s], Token final: [...%s]", 
+                     chatId_.c_str(), botToken_.substring(botToken_.length() - 8).c_str());
+        
         // Tenta enviar uma nova mensagem em caso de erro
         if (bot_ptr->sendMessage(chatId_, "⚠️ Erro ao enviar mensagem anterior", "")) {
             Logger::info("AlertManager: Mensagem de erro enviada com sucesso");
         } else {
             Logger::error("AlertManager: Falha completa na comunicação com Telegram");
+            Logger::debug("AlertManager: Verifique se o token [...%s] e chat ID [%s] estão corretos", 
+                         botToken_.substring(botToken_.length() - 8).c_str(), chatId_.c_str());
         }
     }
 }
