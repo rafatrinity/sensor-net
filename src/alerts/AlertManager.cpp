@@ -150,11 +150,7 @@ void AlertManager::checkAlerts() {
         }
     }
 
-    
-    if (bot_ptr) {
-        Logger::info("AlertManager: Bot Telegram inicializado/atualizado. Enviando mensagem de teste.");
-        sendTelegramMessage("✅ GrowController: Alertas do Telegram configurados para este chat!");
-    } else {
+    if (!bot_ptr) {
         Logger::error("AlertManager: Bot não inicializado, verificação de alertas cancelada");
         return;
     }
