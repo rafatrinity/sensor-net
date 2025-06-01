@@ -217,6 +217,13 @@ document.addEventListener('DOMContentLoaded', function() {
             const botToken = telegramBotTokenInput.value.trim();
             const chatId = telegramChatIdInput.value.trim();
 
+            // Validação do Chat ID - deve ser numérico
+            if (isNaN(chatId) || !chatId) {
+                telegramFormMessageEl.textContent = 'Erro: O Chat ID deve ser um número válido';
+                telegramFormMessageEl.className = 'mt-3 text-danger';
+                return;
+            }
+
             if (!botToken || !chatId) {
                 telegramFormMessageEl.textContent = 'Token do Bot e User/Chat ID são obrigatórios.';
                 telegramFormMessageEl.classList.add('alert', 'alert-danger');
@@ -229,7 +236,7 @@ document.addEventListener('DOMContentLoaded', function() {
             };
 
             try {
-                const response = await fetch('/api/telegram-config', { // New endpoint
+                const response = await fetch('/api/telegram-config', {
                     method: 'POST',
                     headers: {
                         'Content-Type': 'application/json'
@@ -250,7 +257,7 @@ document.addEventListener('DOMContentLoaded', function() {
                     }
 
                     setTimeout(() => {
-                        if (telegramSetupModal && telegramSetupModal.hide) { // Check if modal is initialized and has hide method
+                        if (telegramSetupModal && telegramSetupModal.hide) {
                            telegramSetupModal.hide();
                         }
                         telegramFormMessageEl.textContent = '';
