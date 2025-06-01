@@ -202,36 +202,58 @@
                             <div class="form-text">Seu token secreto do Bot do Telegram.</div>
                         </div>
                         <div class="mb-3">
-                            <label for="telegram-chat-id" class="form-label">Chat ID</label>
                             <div class="form-text">
-                                <p><strong>Como obter o Bot Token:</strong></p>
-                                <ol>
-                                    <li>No Telegram, procure e converse com o <a href="https://t.me/BotFather"
-                                            target="_blank">@BotFather</a>.</li>
-                                    <li>Digite <code>/newbot</code> e siga as instruções para criar seu bot.</li>
-                                    <li>O BotFather fornecerá o token. Copie-o aqui.</li>
-                                </ol>
-                                <p class="mt-2"><strong>Como obter o User/Chat ID (numérico):</strong></p>
-                                <p><em>Para receber alertas diretamente para você:</em></p>
-                                <ol>
-                                    <li>No Telegram, procure e converse com o <a href="https://t.me/userinfobot"
-                                            target="_blank">@userinfobot</a>.</li>
-                                    <li>O bot mostrará seu "Id". Este é o seu User ID numérico.</li>
-                                </ol>
-                                <p class="mt-1"><em>Para receber alertas em um grupo:</em></p>
-                                <ol>
-                                    <li>Adicione o bot que você criou (com o BotFather) ao seu grupo do Telegram.</li>
-                                    <li>Envie qualquer mensagem no grupo (ex: <code>/my_id @nome_do_seu_bot_aqui</code>
-                                        se o bot responder a isso, ou apenas "teste").</li>
-                                    <li>No seu computador, abra este link no navegador (substitua <code>
-                                            <SEU_TOKEN_AQUI>
-                                        </code> pelo token do seu bot):<br>
-                                        <code>https://api.telegram.org/bot<SEU_TOKEN_AQUI>/getUpdates</code>
-                                    </li>
-                                    <li>Procure pela mensagem do grupo. O Chat ID será um número (geralmente negativo)
-                                        dentro de <code>"chat":{"id": AQUI_O_ID_NUMERICO, ...}</code>.</li>
-                                </ol>
+                                <p class="mb-1">
+                                    <a class="text-decoration-none" data-bs-toggle="collapse" href="#telegramBotTokenInstructions" role="button" aria-expanded="false" aria-controls="telegramBotTokenInstructions">
+                                        <strong>Como obter o Bot Token</strong> <i class="bi bi-chevron-down small"></i>
+                                    </a>
+                                </p>
+                                <div class="collapse mb-2" id="telegramBotTokenInstructions">
+                                    <ol class="small">
+                                        <li>No Telegram, procure e converse com o <a href="https://t.me/BotFather" target="_blank">@BotFather</a>.</li>
+                                        <li>Digite <code>/newbot</code> e siga as instruções para criar seu bot.</li>
+                                        <li>O BotFather fornecerá o token. Copie-o aqui.</li>
+                                    </ol>
+                                </div>
+
+                                <p class="mb-1">
+                                    <a class="text-decoration-none" data-bs-toggle="collapse" href="#telegramChatIdInstructions" role="button" aria-expanded="false" aria-controls="telegramChatIdInstructions">
+                                        <strong>Como obter o User/Chat ID (numérico)</strong> <i class="bi bi-chevron-down small"></i>
+                                    </a>
+                                </p>
+                                <div class="collapse" id="telegramChatIdInstructions">
+                                    <div class="ms-3">
+                                        <p class="mb-1 mt-1">
+                                            <a class="text-decoration-none" data-bs-toggle="collapse" href="#telegramChatIdDirect" role="button" aria-expanded="false" aria-controls="telegramChatIdDirect">
+                                                <em>Para receber alertas diretamente para você</em> <i class="bi bi-chevron-down small"></i>
+                                            </a>
+                                        </p>
+                                        <div class="collapse mb-2" id="telegramChatIdDirect">
+                                            <ol class="small">
+                                                <li>No Telegram, procure e converse com o <a href="https://t.me/userinfobot" target="_blank">@userinfobot</a>.</li>
+                                                <li>O bot mostrará seu "Id". Este é o seu User ID numérico.</li>
+                                            </ol>
+                                        </div>
+
+                                        <p class="mb-1 mt-1">
+                                            <a class="text-decoration-none" data-bs-toggle="collapse" href="#telegramChatIdGroup" role="button" aria-expanded="false" aria-controls="telegramChatIdGroup">
+                                                <em>Para receber alertas em um grupo</em> <i class="bi bi-chevron-down small"></i>
+                                            </a>
+                                        </p>
+                                        <div class="collapse" id="telegramChatIdGroup">
+                                            <ol class="small">
+                                                <li>Adicione o bot que você criou (com o BotFather) ao seu grupo do Telegram.</li>
+                                                <li>Envie qualquer mensagem no grupo (ex: <code>/my_id @nome_do_seu_bot_aqui</code> se o bot responder a isso, ou apenas "teste").</li>
+                                                <li>No seu computador, abra este link no navegador (substitua <code><SEU_TOKEN_AQUI></code> pelo token do seu bot):<br>
+                                                    <code>https://api.telegram.org/bot<SEU_TOKEN_AQUI>/getUpdates</code>
+                                                </li>
+                                                <li>Procure pela mensagem do grupo. O Chat ID será um número (geralmente negativo) dentro de <code>"chat":{"id": AQUI_O_ID_NUMERICO, ...}</code>.</li>
+                                            </ol>
+                                        </div>
+                                    </div>
+                                </div>
                             </div>
+                            <label for="telegram-chat-id" class="form-label">Chat ID</label>
                             <input type="text" class="form-control" id="telegram-chat-id" required>
                             <div class="form-text">Seu Chat ID para onde as mensagens serão enviadas.</div>
                         </div>
