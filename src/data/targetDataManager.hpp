@@ -20,6 +20,8 @@ namespace GrowController
     float temperature = 25;
     struct tm lightOnTime;
     struct tm lightOffTime;
+    float temperatureAlertThreshold = NAN; // e.g., +/- 2 degrees
+    float humidityAlertThreshold = NAN;  // e.g., +/- 5 percent
   };
 
   class TargetDataManager
@@ -81,6 +83,11 @@ namespace GrowController
     struct tm getLightOffTime() const;
 
     // Adicione getters para vpd, soilHumidity, temperature se forem necessários individualmente
+    float getTemperatureAlertThreshold() const;
+    float getHumidityAlertThreshold() const;
+    String getTelegramBotToken() const;
+    String getTelegramChatId() const;
+    bool updateTelegramConfig(const String& token, const String& chatId);
 
   private:
     void _loadTargetsFromNVS();
@@ -107,6 +114,8 @@ namespace GrowController
     bool _updateTimeValue(const char *key, const JsonDocument &doc, struct tm &outValue);
 
     TargetValues currentTargets;                              // Armazena os valores
+    String currentTelegramBotToken;
+    String currentTelegramChatId;
     mutable SemaphoreHandle_t dataMutex;                      // Mutex para proteger currentTargets (mutable para getters const)
     static const TickType_t mutexTimeout = pdMS_TO_TICKS(200); // Timeout para leituras
     static const char* NVS_NAMESPACE;

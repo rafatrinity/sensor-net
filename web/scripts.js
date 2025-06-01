@@ -16,6 +16,20 @@ document.addEventListener('DOMContentLoaded', function() {
     const targetLightOffInput = document.getElementById('target-light-off');
     const formMessageEl = document.getElementById('form-message');
 
+    // New input elements for alert configuration
+    const targetAlertTemperatureInput = document.getElementById('target-alert-temperature');
+    const targetTempAlertThresholdInput = document.getElementById('target-temp-alert-threshold');
+    const targetHumAlertThresholdInput = document.getElementById('target-hum-alert-threshold');
+
+    // Telegram setup UI elements
+    const telegramSetupButton = document.getElementById('telegram-setup-button');
+    const telegramSetupModalEl = document.getElementById('telegramSetupModal');
+    const telegramBotTokenInput = document.getElementById('telegram-bot-token');
+    const telegramChatIdInput = document.getElementById('telegram-chat-id');
+    const saveTelegramConfigButton = document.getElementById('save-telegram-config');
+    const telegramFormMessageEl = document.getElementById('telegram-form-message');
+    let telegramSetupModal; // To be initialized as a Bootstrap Modal instance
+
     function updateSensorUI(data) {
         tempValueEl.textContent = (typeof data.temperature === 'number') ? data.temperature.toFixed(1) : 'ERR';
         airHumidityValueEl.textContent = (typeof data.airHumidity === 'number') ? data.airHumidity.toFixed(1) : 'ERR';
@@ -53,6 +67,36 @@ document.addEventListener('DOMContentLoaded', function() {
         }
         if (targetLightOffInput.value === '') {
             targetLightOffInput.value = data.light.offTime;
+        }
+
+        // Populate new target inputs
+        if (typeof data.targetAlertTemperature === 'number') {
+            if (targetAlertTemperatureInput.value === '' || document.activeElement !== targetAlertTemperatureInput) {
+                 targetAlertTemperatureInput.value = data.targetAlertTemperature.toFixed(1);
+            }
+        }
+        if (typeof data.temperatureAlertThreshold === 'number') {
+            if (targetTempAlertThresholdInput.value === '' || document.activeElement !== targetTempAlertThresholdInput) {
+                targetTempAlertThresholdInput.value = data.temperatureAlertThreshold.toFixed(1);
+            }
+        }
+        if (typeof data.humidityAlertThreshold === 'number') {
+            if (targetHumAlertThresholdInput.value === '' || document.activeElement !== targetHumAlertThresholdInput) {
+                targetHumAlertThresholdInput.value = data.humidityAlertThreshold.toFixed(1);
+            }
+        }
+
+        // Update Telegram button/icon based on configuration status
+        if (telegramSetupButton) {
+            if (data.isTelegramConfigured) {
+                telegramSetupButton.classList.remove('btn-outline-info');
+                telegramSetupButton.classList.add('btn-success'); // Change to green if configured
+                telegramSetupButton.title = 'Telegram Configurado';
+            } else {
+                telegramSetupButton.classList.remove('btn-success');
+                telegramSetupButton.classList.add('btn-outline-info');
+                telegramSetupButton.title = 'Configurar Telegram';
+            }
         }
     }
 
@@ -110,7 +154,11 @@ document.addEventListener('DOMContentLoaded', function() {
         const payload = {
             targetAirHumidity: parseFloat(targetAirHumidityInput.value),
             lightOnTime: targetLightOnInput.value,
-            lightOffTime: targetLightOffInput.value
+            lightOffTime: targetLightOffInput.value,
+            // New fields:
+            targetAlertTemperature: parseFloat(targetAlertTemperatureInput.value),
+            temperatureAlertThreshold: parseFloat(targetTempAlertThresholdInput.value),
+            humidityAlertThreshold: parseFloat(targetHumAlertThresholdInput.value)
         };
 
         try {
@@ -144,4 +192,86 @@ document.addEventListener('DOMContentLoaded', function() {
             formMessageEl.className = 'mt-3';
         }, 5000);
     });
+
+    // Initialize Bootstrap modal instance
+    if (telegramSetupModalEl) {
+        telegramSetupModal = new bootstrap.Modal(telegramSetupModalEl);
+    }
+
+    // Event Listeners for Telegram Setup
+    if (telegramSetupButton && telegramSetupModal) {
+        telegramSetupButton.addEventListener('click', function() {
+            telegramFormMessageEl.textContent = ''; // Clear previous messages
+            telegramFormMessageEl.className = 'mt-3';
+            // Optionally, fetch current Telegram config here to pre-fill if desired
+            // For now, we assume fields are blank or pre-filled by initial data / previous user input
+            telegramSetupModal.show();
+        });
+    }
+
+    if (saveTelegramConfigButton) {
+        saveTelegramConfigButton.addEventListener('click', async function() {
+            telegramFormMessageEl.textContent = '';
+            telegramFormMessageEl.className = 'mt-3';
+
+            const botToken = telegramBotTokenInput.value.trim();
+            const chatId = telegramChatIdInput.value.trim();
+
+            // Validação do Chat ID - deve ser numérico
+            if (isNaN(chatId) || !chatId) {
+                telegramFormMessageEl.textContent = 'Erro: O Chat ID deve ser um número válido';
+                telegramFormMessageEl.className = 'mt-3 text-danger';
+                return;
+            }
+
+            if (!botToken || !chatId) {
+                telegramFormMessageEl.textContent = 'Token do Bot e User/Chat ID são obrigatórios.';
+                telegramFormMessageEl.classList.add('alert', 'alert-danger');
+                return;
+            }
+
+            const payload = {
+                botToken: botToken,
+                chatId: chatId
+            };
+
+            try {
+                const response = await fetch('/api/telegram-config', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify(payload)
+                });
+
+                const result = await response.json();
+
+                if (response.ok && result.success) {
+                    telegramFormMessageEl.textContent = result.message || 'Configuração do Telegram salva com sucesso!';
+                    telegramFormMessageEl.classList.add('alert', 'alert-success');
+                    
+                    if (telegramSetupButton) {
+                       telegramSetupButton.classList.remove('btn-outline-info');
+                       telegramSetupButton.classList.add('btn-success');
+                       telegramSetupButton.title = 'Telegram Configurado';
+                    }
+
+                    setTimeout(() => {
+                        if (telegramSetupModal && telegramSetupModal.hide) {
+                           telegramSetupModal.hide();
+                        }
+                        telegramFormMessageEl.textContent = '';
+                        telegramFormMessageEl.className = 'mt-3';
+                    }, 2000);
+                } else {
+                    telegramFormMessageEl.textContent = result.message || 'Erro ao salvar configuração do Telegram.';
+                    telegramFormMessageEl.classList.add('alert', 'alert-danger');
+                }
+            } catch (error) {
+                console.error('Error submitting Telegram config:', error);
+                telegramFormMessageEl.textContent = 'Erro de comunicação ao salvar configuração do Telegram.';
+                telegramFormMessageEl.classList.add('alert', 'alert-danger');
+            }
+        });
+    }
 });

@@ -8,6 +8,10 @@ namespace GrowController
 {
 
   const char* TargetDataManager::NVS_NAMESPACE = "targets_nvs";
+  const char* NVS_KEY_TEMP_ALERT_THRESHOLD = "TGT_TMP_ALRT_TH";
+  const char* NVS_KEY_HUM_ALERT_THRESHOLD = "TGT_HUM_ALRT_TH";
+  const char* NVS_KEY_TG_BOT_TOKEN = "CFG_TG_TOKEN";
+  const char* NVS_KEY_TG_CHAT_ID = "CFG_TG_CHATID";
 
   // --- Construtor ---
   TargetDataManager::TargetDataManager() : _nvsHandle(0) // Initialize _nvsHandle to 0 or a similar invalid value
@@ -21,6 +25,8 @@ namespace GrowController
     memset(&currentTargets.lightOnTime, 0, sizeof(struct tm));
     memset(&currentTargets.lightOffTime, 0, sizeof(struct tm));
     // Outros floats já inicializam como NAN no HPP
+    currentTelegramBotToken = "";
+    currentTelegramChatId = "";
     Logger::info("TargetMgr: TargetDataManager initialized.");
 
     esp_err_t err = nvs_flash_init();
@@ -83,6 +89,8 @@ namespace GrowController
       updated |= _updateFloatValue("temperature", doc, currentTargets.temperature);
       updated |= _updateTimeValue("lightOnTime", doc, currentTargets.lightOnTime);
       updated |= _updateTimeValue("lightOffTime", doc, currentTargets.lightOffTime);
+      updated |= _updateFloatValue("temperatureAlertThreshold", doc, currentTargets.temperatureAlertThreshold);
+      updated |= _updateFloatValue("humidityAlertThreshold", doc, currentTargets.humidityAlertThreshold);
 
       xSemaphoreGive(dataMutex);
 
@@ -395,6 +403,74 @@ namespace GrowController
         Logger::error("TargetMgr: Error reading TGT_L_OFF_M from NVS: %s", esp_err_to_name(err));
       }
 
+      // Load temperatureAlertThreshold
+      float tempTempAlertThreshold = NAN;
+      required_size = sizeof(float);
+      err = nvs_get_blob(_nvsHandle, NVS_KEY_TEMP_ALERT_THRESHOLD, &tempTempAlertThreshold, &required_size);
+      if (err == ESP_OK && required_size == sizeof(float)) {
+          currentTargets.temperatureAlertThreshold = tempTempAlertThreshold;
+          Logger::info("TargetMgr: Loaded temperatureAlertThreshold: %.2f from NVS.", currentTargets.temperatureAlertThreshold);
+      } else if (err == ESP_ERR_NVS_NOT_FOUND) {
+          Logger::info("TargetMgr: NVS key %s not found. Using default (NAN).", NVS_KEY_TEMP_ALERT_THRESHOLD);
+          currentTargets.temperatureAlertThreshold = NAN;
+      } else if (err != ESP_OK) {
+          Logger::error("TargetMgr: Error reading %s from NVS: %s", NVS_KEY_TEMP_ALERT_THRESHOLD, esp_err_to_name(err));
+      }
+
+      // Load humidityAlertThreshold
+      float tempHumAlertThreshold = NAN;
+      required_size = sizeof(float);
+      err = nvs_get_blob(_nvsHandle, NVS_KEY_HUM_ALERT_THRESHOLD, &tempHumAlertThreshold, &required_size);
+      if (err == ESP_OK && required_size == sizeof(float)) {
+          currentTargets.humidityAlertThreshold = tempHumAlertThreshold;
+          Logger::info("TargetMgr: Loaded humidityAlertThreshold: %.2f from NVS.", currentTargets.humidityAlertThreshold);
+      } else if (err == ESP_ERR_NVS_NOT_FOUND) {
+          Logger::info("TargetMgr: NVS key %s not found. Using default (NAN).", NVS_KEY_HUM_ALERT_THRESHOLD);
+          currentTargets.humidityAlertThreshold = NAN;
+      } else if (err != ESP_OK) {
+          Logger::error("TargetMgr: Error reading %s from NVS: %s", NVS_KEY_HUM_ALERT_THRESHOLD, esp_err_to_name(err));
+      }
+
+      // Load currentTelegramBotToken
+      size_t required_size_token;
+      err = nvs_get_str(_nvsHandle, NVS_KEY_TG_BOT_TOKEN, nullptr, &required_size_token);
+      if (err == ESP_OK) {
+          char* token_buf = new char[required_size_token];
+          err = nvs_get_str(_nvsHandle, NVS_KEY_TG_BOT_TOKEN, token_buf, &required_size_token);
+          if (err == ESP_OK) {
+              currentTelegramBotToken = String(token_buf);
+              Logger::info("TargetMgr: Loaded Telegram Bot Token from NVS.");
+          } else {
+              Logger::error("TargetMgr: Error reading NVS_KEY_TG_BOT_TOKEN from NVS (value): %s", esp_err_to_name(err));
+          }
+          delete[] token_buf;
+      } else if (err == ESP_ERR_NVS_NOT_FOUND) {
+          Logger::info("TargetMgr: NVS key %s not found. Using default empty string.", NVS_KEY_TG_BOT_TOKEN);
+          currentTelegramBotToken = "";
+      } else {
+          Logger::error("TargetMgr: Error reading NVS_KEY_TG_BOT_TOKEN from NVS (size): %s", esp_err_to_name(err));
+      }
+
+      // Load currentTelegramChatId
+      size_t required_size_chat_id;
+      err = nvs_get_str(_nvsHandle, NVS_KEY_TG_CHAT_ID, nullptr, &required_size_chat_id);
+      if (err == ESP_OK) {
+          char* chat_id_buf = new char[required_size_chat_id];
+          err = nvs_get_str(_nvsHandle, NVS_KEY_TG_CHAT_ID, chat_id_buf, &required_size_chat_id);
+          if (err == ESP_OK) {
+              currentTelegramChatId = String(chat_id_buf);
+              Logger::info("TargetMgr: Loaded Telegram Chat ID from NVS.");
+          } else {
+              Logger::error("TargetMgr: Error reading NVS_KEY_TG_CHAT_ID from NVS (value): %s", esp_err_to_name(err));
+          }
+          delete[] chat_id_buf;
+      } else if (err == ESP_ERR_NVS_NOT_FOUND) {
+          Logger::info("TargetMgr: NVS key %s not found. Using default empty string.", NVS_KEY_TG_CHAT_ID);
+          currentTelegramChatId = "";
+      } else {
+          Logger::error("TargetMgr: Error reading NVS_KEY_TG_CHAT_ID from NVS (size): %s", esp_err_to_name(err));
+      }
+
       xSemaphoreGive(dataMutex);
       Logger::info("TargetMgr: Finished loading targets from NVS.");
     }
@@ -491,6 +567,22 @@ namespace GrowController
         Logger::error("TargetMgr: Error saving TGT_L_OFF_M to NVS: %s", esp_err_to_name(err));
       }
 
+      // Save temperatureAlertThreshold
+      err = nvs_set_blob(_nvsHandle, NVS_KEY_TEMP_ALERT_THRESHOLD, &currentTargets.temperatureAlertThreshold, sizeof(float));
+      if (err == ESP_OK) {
+          Logger::info("TargetMgr: Saved temperatureAlertThreshold: %.2f to NVS.", currentTargets.temperatureAlertThreshold);
+      } else {
+          Logger::error("TargetMgr: Error saving %s to NVS: %s", NVS_KEY_TEMP_ALERT_THRESHOLD, esp_err_to_name(err));
+      }
+
+      // Save humidityAlertThreshold
+      err = nvs_set_blob(_nvsHandle, NVS_KEY_HUM_ALERT_THRESHOLD, &currentTargets.humidityAlertThreshold, sizeof(float));
+      if (err == ESP_OK) {
+          Logger::info("TargetMgr: Saved humidityAlertThreshold: %.2f to NVS.", currentTargets.humidityAlertThreshold);
+      } else {
+          Logger::error("TargetMgr: Error saving %s to NVS: %s", NVS_KEY_HUM_ALERT_THRESHOLD, esp_err_to_name(err));
+      }
+
       // Commit changes
       err = nvs_commit(_nvsHandle);
       if (err == ESP_OK) {
@@ -506,6 +598,100 @@ namespace GrowController
       Logger::error("TargetMgr: Failed to take mutex for _saveTargetsToNVS!");
     }
     Logger::info("TargetMgr: Save targets to NVS completed.");
+  }
+
+  float TargetDataManager::getTemperatureAlertThreshold() const {
+      float value = NAN;
+      if (dataMutex == nullptr) { Logger::error("TargetMgr: Mutex not initialized in getTemperatureAlertThreshold!"); return NAN; }
+      if (xSemaphoreTake(dataMutex, mutexTimeout) == pdTRUE) {
+          value = currentTargets.temperatureAlertThreshold;
+          xSemaphoreGive(dataMutex);
+      } else { Logger::warn("TargetMgr: Failed to take mutex for getTemperatureAlertThreshold within timeout."); }
+      return value;
+  }
+
+  float TargetDataManager::getHumidityAlertThreshold() const {
+      float value = NAN;
+      if (dataMutex == nullptr) { Logger::error("TargetMgr: Mutex not initialized in getHumidityAlertThreshold!"); return NAN; }
+      if (xSemaphoreTake(dataMutex, mutexTimeout) == pdTRUE) {
+          value = currentTargets.humidityAlertThreshold;
+          xSemaphoreGive(dataMutex);
+      } else { Logger::warn("TargetMgr: Failed to take mutex for getHumidityAlertThreshold within timeout."); }
+      return value;
+  }
+
+  String TargetDataManager::getTelegramBotToken() const {
+      String value = "";
+      if (dataMutex == nullptr) { Logger::error("TargetMgr: Mutex not initialized in getTelegramBotToken!"); return ""; }
+      if (xSemaphoreTake(dataMutex, mutexTimeout) == pdTRUE) {
+          value = currentTelegramBotToken;
+          xSemaphoreGive(dataMutex);
+      } else { Logger::warn("TargetMgr: Failed to take mutex for getTelegramBotToken within timeout."); }
+      return value;
+  }
+
+  String TargetDataManager::getTelegramChatId() const {
+      String value = "";
+      if (dataMutex == nullptr) { Logger::error("TargetMgr: Mutex not initialized in getTelegramChatId!"); return ""; }
+      if (xSemaphoreTake(dataMutex, mutexTimeout) == pdTRUE) {
+          value = currentTelegramChatId;
+          xSemaphoreGive(dataMutex);
+      } else { Logger::warn("TargetMgr: Failed to take mutex for getTelegramChatId within timeout."); }
+      return value;
+  }
+
+  bool TargetDataManager::updateTelegramConfig(const String& token, const String& chatId) {
+      if (_nvsHandle == 0) {
+          Logger::error("TargetMgr: NVS handle not initialized in updateTelegramConfig. Aborting.");
+          return false;
+      }
+      if (dataMutex == nullptr) {
+           Logger::error("TargetMgr: Mutex not initialized in updateTelegramConfig. Aborting.");
+          return false;
+      }
+
+      bool config_changed_in_memory = false; // Renamed variable for clarity
+      bool success = false; // To track if operation (including NVS save) was successful
+
+      if (xSemaphoreTake(dataMutex, portMAX_DELAY) == pdTRUE) {
+          if (currentTelegramBotToken != token) {
+              currentTelegramBotToken = token;
+              config_changed_in_memory = true;
+          }
+          if (currentTelegramChatId != chatId) {
+              currentTelegramChatId = chatId;
+              config_changed_in_memory = true;
+          }
+
+          if (config_changed_in_memory) {
+              Logger::info("TargetMgr: Telegram config updated in memory. Attempting to save to NVS.");
+              esp_err_t err_token = nvs_set_str(_nvsHandle, NVS_KEY_TG_BOT_TOKEN, token.c_str());
+              esp_err_t err_chatid = nvs_set_str(_nvsHandle, NVS_KEY_TG_CHAT_ID, chatId.c_str());
+
+              if (err_token == ESP_OK && err_chatid == ESP_OK) {
+                  esp_err_t commit_err = nvs_commit(_nvsHandle);
+                  if (commit_err == ESP_OK) {
+                      Logger::info("TargetMgr: Telegram config saved to NVS successfully.");
+                      success = true;
+                  } else {
+                      Logger::error("TargetMgr: NVS commit failed for Telegram config: %s", esp_err_to_name(commit_err));
+                      // Optional: Consider rolling back in-memory changes if commit fails
+                      // currentTelegramBotToken = oldToken; // If old values were stored
+                      // currentTelegramChatId = oldChatId;
+                  }
+              } else {
+                  Logger::error("TargetMgr: Failed to set NVS string for Telegram Bot Token (err: %s) or Chat ID (err: %s).", esp_err_to_name(err_token), esp_err_to_name(err_chatid));
+              }
+          } else {
+              Logger::info("TargetMgr: Telegram config values are the same as in memory. No NVS update needed.");
+              success = true; // No change needed, so operation is considered successful
+          }
+          xSemaphoreGive(dataMutex);
+          return success; // Return true if successfully updated AND saved, or if no change was needed
+      } else {
+          Logger::error("TargetMgr: Failed to take mutex for updateTelegramConfig!");
+          return false;
+      }
   }
 
 } // namespace GrowController

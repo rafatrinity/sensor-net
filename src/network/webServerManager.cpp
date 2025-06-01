@@ -147,6 +147,17 @@ void WebServerManager::begin() {
             humidifier["isOn"] = actuatorManager_->isHumidifierRelayOn();
             float targetAirHum = targetDataManager_->getTargetAirHumidity();
             if (!isnan(targetAirHum)) humidifier["targetAirHumidity"] = targetAirHum; else humidifier["targetAirHumidity"] = nullptr;
+        
+            // Add new fields for alert and Telegram status
+            if (targetDataManager_) { 
+                status["targetAlertTemperature"] = targetDataManager_->getTargets().temperature; 
+                status["temperatureAlertThreshold"] = targetDataManager_->getTemperatureAlertThreshold();
+                status["humidityAlertThreshold"] = targetDataManager_->getHumidityAlertThreshold();
+                
+                String token = targetDataManager_->getTelegramBotToken();
+                String chatId = targetDataManager_->getTelegramChatId();
+                status["isTelegramConfigured"] = (!token.isEmpty() && !chatId.isEmpty());
+            }
         }
 
         String jsonResponse;
@@ -286,6 +297,49 @@ void WebServerManager::begin() {
 
     DefaultHeaders::Instance().addHeader("Access-Control-Allow-Origin", "*");
 
+    // Add new POST endpoint /api/telegram-config
+    server_.on("/api/telegram-config", HTTP_POST,
+        [](AsyncWebServerRequest *request){}, // No upload handler needed for simple JSON
+        NULL, // No upload handler needed
+        [this](AsyncWebServerRequest *request, uint8_t *data, size_t len, size_t index, size_t total) {
+            if (!targetDataManager_) {
+                Logger::error("/api/telegram-config POST: TargetDataManager is null!");
+                request->send(500, "application/json", "{\"error\":\"Internal server error: TargetDataManager not available\"}");
+                return;
+            }
+
+            if (index + len == total) { // Ensure full body is received
+                JsonDocument doc;
+                DeserializationError error = deserializeJson(doc, (const char*)data, total);
+
+                if (error) {
+                    Logger::error("Failed to parse /api/telegram-config JSON: %s. Body: %.*s", error.c_str(), total, (char*)data);
+                    request->send(400, "application/json", "{\"error\":\"Invalid JSON format\"}");
+                    return;
+                }
+
+                if (!doc["botToken"].is<String>() || !doc["chatId"].is<String>()) {
+                    Logger::error("/api/telegram-config POST: Missing or invalid 'botToken' or 'chatId'.");
+                    request->send(400, "application/json", "{\"error\":\"Missing or invalid 'botToken' or 'chatId' fields\"}");
+                    return;
+                }
+
+                String botToken = doc["botToken"].as<String>();
+                String chatId = doc["chatId"].as<String>();
+
+                bool success = targetDataManager_->updateTelegramConfig(botToken, chatId);
+
+                if (success) {
+                    Logger::info("/api/telegram-config: Telegram config updated successfully.");
+                    request->send(200, "application/json", "{\"success\":true, \"message\":\"Telegram configuration saved successfully.\"}");
+                } else {
+                    Logger::error("/api/telegram-config: Failed to update Telegram config.");
+                    request->send(500, "application/json", "{\"error\":\"Failed to update Telegram configuration on server.\"}");
+                }
+            }
+        }
+    );
+
     server_.begin();
     Logger::info("WebServerManager: HTTP server started on port %d.", port_);
 }
@@ -349,6 +403,15 @@ void WebServerManager::sendStatusUpdateEvent() {
     float targetAirHum = targetDataManager_->getTargetAirHumidity();
     if (isnan(targetAirHum)) humidifier["targetAirHumidity"] = nullptr;
     else humidifier["targetAirHumidity"] = targetAirHum;
+
+    // Add new fields for alert and Telegram status for SSE
+    doc["targetAlertTemperature"] = targetDataManager_->getTargets().temperature;
+    doc["temperatureAlertThreshold"] = targetDataManager_->getTemperatureAlertThreshold();
+    doc["humidityAlertThreshold"] = targetDataManager_->getHumidityAlertThreshold();
+
+    String token = targetDataManager_->getTelegramBotToken();
+    String chatId = targetDataManager_->getTelegramChatId();
+    doc["isTelegramConfigured"] = (!token.isEmpty() && !chatId.isEmpty());
 
     String jsonString;
     serializeJson(doc, jsonString);
