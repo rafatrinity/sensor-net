@@ -2,6 +2,7 @@
 #include "config.hpp"
 #include "network/wifi.hpp"
 #include "network/mqttManager.hpp"
+#include "network/telegramManager.hpp"
 #include "sensors/sensorManager.hpp"
 #include "actuators/actuatorManager.hpp"
 #include "data/targetDataManager.hpp"
@@ -36,8 +37,8 @@ GrowController::MqttManager mqttMgr(appConfig.mqtt, targetManager);
 GrowController::SensorManager sensorMgr(appConfig.sensor, timeService, &dataHistoryMgr, &displayMgr, &mqttMgr);
 GrowController::ActuatorManager actuatorMgr(appConfig.gpioControl, targetManager, sensorMgr, timeService);
 GrowController::WebServerManager webServerManager(HTTP_PORT, &sensorMgr, &targetManager, &actuatorMgr, &dataHistoryMgr);
-// Add AlertManager instance after its dependencies:
 GrowController::AlertManager alertManager(&sensorMgr, &targetManager);
+GrowController::TelegramManager telegramMgr(&targetManager, &sensorMgr, &actuatorMgr);
 
 BLEServer* pServer = nullptr;
 BLECharacteristic* pCharacteristic = nullptr;
@@ -218,6 +219,9 @@ void setup() {
     if (wifiOk && !bleAdvertising) { // Ensure WiFi is connected and not in BLE pairing mode
         GrowController::Logger::info("Initializing Alert Manager...");
         alertManager.begin(); // Initialize the Telegram bot and load config
+
+        GrowController::Logger::info("TelegramManager: Iniciando serviço...");
+        telegramMgr.begin();
     } else {
         GrowController::Logger::warn("Skipping Alert Manager initialization (WiFi not connected or in BLE mode).");
     }
