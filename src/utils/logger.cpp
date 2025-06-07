@@ -6,6 +6,13 @@
 
 namespace GrowController {
 
+// Códigos de cores ANSI
+constexpr const char* ANSI_RED = "\033[31m";     // Erro
+constexpr const char* ANSI_YELLOW = "\033[33m";  // Warn
+constexpr const char* ANSI_BLUE = "\033[34m";    // Info
+constexpr const char* ANSI_WHITE = "\033[37m";   // Debug
+constexpr const char* ANSI_RESET = "\033[0m";    // Resetar cor
+
 Print* Logger::output = &Serial; // Default output
 LogLevel Logger::currentLevel = LogLevel::INFO; // Default log level
 SemaphoreHandle_t Logger::logMutex = nullptr;
@@ -58,12 +65,32 @@ void Logger::log(LogLevel level, const char* levelStr, const char* format, va_li
         }
     #endif
 
+    // Seleciona a cor baseada no nível do log
+    const char* colorCode;
+    switch(level) {
+        case LogLevel::ERROR:
+            colorCode = ANSI_RED;
+            break;
+        case LogLevel::WARN:
+            colorCode = ANSI_YELLOW;
+            break;
+        case LogLevel::INFO:
+            colorCode = ANSI_BLUE;
+            break;
+        case LogLevel::DEBUG:
+        default:
+            colorCode = ANSI_WHITE;
+            break;
+    }
+
+    output->print(colorCode);
     output->print("[");
     output->print(levelStr);
     output->print("] ");
 
     vsnprintf(buffer, sizeof(buffer), format, args);
-    output->println(buffer);
+    output->print(buffer);
+    output->println(ANSI_RESET);
     
     // RTTI está desabilitado, então dynamic_cast não funciona.
     // Print::flush() existe e fará o que for apropriado para a classe concreta.
