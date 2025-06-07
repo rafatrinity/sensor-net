@@ -1,8 +1,6 @@
 // src/utils/logger.cpp
 #include "logger.hpp"
 #include <stdio.h> // Para vsnprintf
-// #include "freertos/FreeRTOS.h" // Já incluído via logger.hpp
-// #include "freertos/semphr.h"   // Já incluído via logger.hpp
 #include <time.h> // Para timestamp (se habilitado)
 #include <sys/time.h> // Para gettimeofday (se habilitado)
 
