@@ -6,17 +6,25 @@
 
 namespace GrowController {
 
-// Códigos de cores ANSI
+// Códigos de cores ANSI - versão escape padrão
 constexpr const char* ANSI_RED = "\033[31m";     // Erro
 constexpr const char* ANSI_YELLOW = "\033[33m";  // Warn
 constexpr const char* ANSI_BLUE = "\033[34m";    // Info
 constexpr const char* ANSI_WHITE = "\033[37m";   // Debug
 constexpr const char* ANSI_RESET = "\033[0m";    // Resetar cor
 
+// Códigos de cores ANSI - versão alternativa (alguns terminais podem preferir esta)
+constexpr const char* ALT_RED = "\x1b[31m";      // Erro
+constexpr const char* ALT_YELLOW = "\x1b[33m";   // Warn
+constexpr const char* ALT_BLUE = "\x1b[34m";     // Info
+constexpr const char* ALT_WHITE = "\x1b[37m";    // Debug
+constexpr const char* ALT_RESET = "\x1b[0m";     // Resetar cor
+
 Print* Logger::output = &Serial; // Default output
 LogLevel Logger::currentLevel = LogLevel::INFO; // Default log level
 SemaphoreHandle_t Logger::logMutex = nullptr;
 bool Logger::mutexInitialized = false;
+bool Logger::colorEnabled = true; // Inicialmente habilitado
 
 // Logger::init agora aceita Print&
 void Logger::init(Print& printPort, LogLevel level) {
@@ -30,10 +38,21 @@ void Logger::init(Print& printPort, LogLevel level) {
             mutexInitialized = true;
         }
     }
+
+    // Envia uma sequência de teste para verificar suporte a cores
+    if (colorEnabled) {
+        output->print(ANSI_BLUE);
+        output->print("Logger initialized with color support");
+        output->println(ANSI_RESET);
+    }
 }
 
 void Logger::setLevel(LogLevel level) {
     currentLevel = level;
+}
+
+void Logger::setColorEnabled(bool enabled) {
+    colorEnabled = enabled;
 }
 
 void Logger::log(LogLevel level, const char* levelStr, const char* format, va_list args) {
@@ -90,7 +109,12 @@ void Logger::log(LogLevel level, const char* levelStr, const char* format, va_li
 
     vsnprintf(buffer, sizeof(buffer), format, args);
     output->print(buffer);
-    output->println(ANSI_RESET);
+    
+    if (colorEnabled) {
+        output->println(ANSI_RESET);
+    } else {
+        output->println();
+    }
     
     // RTTI está desabilitado, então dynamic_cast não funciona.
     // Print::flush() existe e fará o que for apropriado para a classe concreta.

@@ -15,6 +15,7 @@ public:
     // Alterado HardwareSerial& para Print& para compatibilidade com HWCDC (Serial no C3)
     static void init(Print &printPort = Serial, LogLevel level = LogLevel::INFO);
     static void setLevel(LogLevel level);
+    static void setColorEnabled(bool enabled); // Nova função para controlar cores
 
     static void debug(const char* format, ...);
     static void info(const char* format, ...);
@@ -26,6 +27,7 @@ private:
     static LogLevel currentLevel;
     static SemaphoreHandle_t logMutex;
     static bool mutexInitialized; // Flag para garantir que o mutex seja criado apenas uma vez
+    static bool colorEnabled; // Nova variável para controlar cores
 
     static void log(LogLevel level, const char* levelStr, const char* format, va_list args);
 };
