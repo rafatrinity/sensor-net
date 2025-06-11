@@ -59,6 +59,13 @@ public:
      */
     void checkCredentialsUpdate();
 
+    /**
+     * @brief Envia uma mensagem para o chat configurado
+     *
+     * @param message Texto da mensagem a ser enviada
+     */
+    void sendMessage(const String& message); // Moved to public
+
 private:
     /**
      * @brief Função estática executada pela tarefa FreeRTOS
@@ -88,8 +95,6 @@ private:
      * 
      * @param message Texto da mensagem a ser enviada
      */
-    void sendMessage(const String& message);
-
     /**
      * @brief Valida se o chat_id é autorizado
      * 

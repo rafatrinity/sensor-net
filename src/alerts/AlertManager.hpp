@@ -16,21 +16,18 @@
 
 namespace GrowController {
 
+class TelegramManager; // Forward declaration
+
 class AlertManager {
 public:
-    AlertManager(SensorManager* sensorMgr, TargetDataManager* targetMgr);
+    AlertManager(SensorManager* sensorMgr, TargetDataManager* targetMgr, GrowController::TelegramManager* telegramMgr);
     void begin(); // To initialize bot, etc.
     void checkAlerts();
 
 private:
     SensorManager* sensorManager_;
     TargetDataManager* targetDataManager_;
-    
-    // Telegram Bot related members
-    String botToken_;
-    String chatId_;
-    // WiFiClientSecure clientSecure_; // If using UniversalTelegramBot with secure connection
-    // UniversalTelegramBot* bot_;     // Pointer to the bot instance
+    GrowController::TelegramManager* telegramManager_ = nullptr;
 
     // State to prevent spamming alerts
     bool tempAlertActive_ = false;
