@@ -1,5 +1,5 @@
 #include "alerts/AlertManager.hpp"
-#include "GrowController/TelegramManager.hpp" // For TelegramManager
+#include "network/telegramManager.hpp" // For TelegramManager
 // #include <WiFiClientSecure.h> // Keep include for now, might be needed by TelegramManager via includes, review later if it can be removed from here
 // #include <UniversalTelegramBot.h> // Keep include for now
 
