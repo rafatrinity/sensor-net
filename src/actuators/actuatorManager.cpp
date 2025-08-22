@@ -50,10 +50,12 @@ bool ActuatorManager::initialize() {
     }
     Logger::info("ActuatorManager: Initializing Actuator GPIOs...");
 
-    // Configura Pino da Luz
+    // Configura Pino da Luz;
     Logger::info(" - Light Control Pin: %d", gpioConfig.lightControlPin);
     pinMode(gpioConfig.lightControlPin, OUTPUT);
     digitalWrite(gpioConfig.lightControlPin, LOW); // Estado inicial desligado
+    pinMode(gpioConfig.lightControlPin2, OUTPUT);
+    digitalWrite(gpioConfig.lightControlPin2, LOW); // Estado inicial desligado
 
     // Configura Pino de Umidade
     Logger::info(" - Humidity Control Pin: %d", gpioConfig.humidityControlPin);
@@ -72,7 +74,7 @@ bool ActuatorManager::isInitialized() const {
 
 // --- Métodos de Controle (Internos) ---
 
-void ActuatorManager::checkAndControlLight(const struct tm& lightOn, const struct tm& lightOff, int lightPin) {
+void ActuatorManager::checkAndControlLight(const struct tm& lightOn, const struct tm& lightOff) {
     struct tm timeinfo = {0};
     // <<< USA O MEMBRO timeService injetado para chamar getCurrentTime
     if (!timeService.getCurrentTime(timeinfo)) {
@@ -99,12 +101,13 @@ void ActuatorManager::checkAndControlLight(const struct tm& lightOn, const struc
     // int currentState = digitalRead(lightPin);
     // if (desiredState != currentState) { ... }
 
-    digitalWrite(lightPin, desiredState);
+    digitalWrite(gpioConfig.lightControlPin, desiredState);
+    digitalWrite(gpioConfig.lightControlPin2, desiredState); 
 
     if (desiredState != this->lastLightState) {
         Logger::info("ActuatorManager: Light state changed to %s (Pin: %d, Schedule: %02d:%02d-%02d:%02d, Now: %02d:%02d)",
                       shouldBeOn ? "ON" : "OFF",
-                      lightPin,
+                      gpioConfig.lightControlPin,
                       lightOn.tm_hour, lightOn.tm_min,
                       lightOff.tm_hour, lightOff.tm_min,
                       timeinfo.tm_hour, timeinfo.tm_min);
@@ -214,7 +217,7 @@ void ActuatorManager::runLightControlTask() {
         struct tm offTime = targetDataManager.getLightOffTime();
 
         // Chama método de controle interno (que agora usa o timeService injetado)
-        checkAndControlLight(onTime, offTime, gpioConfig.lightControlPin);
+        checkAndControlLight(onTime, offTime);
 
         vTaskDelay(LIGHT_CHECK_INTERVAL_MS);
     }

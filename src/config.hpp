@@ -24,8 +24,8 @@
     #define WIFI_SSID "Wokwi-GUEST"
     #define WIFI_PASSWORD ""
 #else
-    #define WIFI_SSID "Casa" // TODO: Mudar para método seguro
-    #define WIFI_PASSWORD "12345678" // TODO: Mudar para método seguro
+    #define WIFI_SSID "Redmi10C" // TODO: Mudar para método seguro
+    #define WIFI_PASSWORD "123456789" // TODO: Mudar para método seguro
 #endif
 
 #define STATIC_IP_ENABLED 1 // 1 para habilitar IP estático, 0 para DHCP (se loadWiFiCredentials falhar)
@@ -71,6 +71,7 @@ struct MQTTConfig {
 struct GPIOControlConfig {
     int humidityControlPin = GPIO_HUMIDITY_PIN;
     int lightControlPin = GPIO_LIGHT_PIN;
+    int lightControlPin2 = GPIO_LIGHT_PIN2;
 };
 
 struct TimeConfig {

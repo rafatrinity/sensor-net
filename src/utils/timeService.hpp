@@ -3,6 +3,8 @@
 
 #include "config.hpp" // Para a struct TimeConfig
 #include <time.h>     // Para a struct tm
+#include <RTClib.h>
+#include "utils/logger.hpp" // Para logging
 
 namespace GrowController {
 
@@ -58,6 +60,9 @@ public:
 
 private:
     bool serviceInitializedState = false; // Estado interno da classe
+    RTC_DS3231 rtc;
+    bool rtcAvailable = false;
+
     // Poderia armazenar a config aqui se necessário para re-inicialização, mas não é o caso agora.
     // const TimeConfig* timeConfigPtr = nullptr;
 };

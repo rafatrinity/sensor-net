@@ -93,9 +93,8 @@ private:
      * @brief Checks current time against target light schedule and controls the light relay.
      * @param lightOn The target time for lights to turn ON.
      * @param lightOff The target time for lights to turn OFF.
-     * @param lightPin The GPIO pin connected to the light relay.
      */
-    void checkAndControlLight(const struct tm& lightOn, const struct tm& lightOff, int lightPin);
+    void checkAndControlLight(const struct tm& lightOn, const struct tm& lightOff);
 
     /**
      * @brief Checks current humidity against target humidity and controls the humidifier relay.

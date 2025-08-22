@@ -21,52 +21,51 @@ TimeService::~TimeService() {
  */
 bool TimeService::initialize(const TimeConfig& config) {
     if (serviceInitializedState) {
-        Serial.println("TimeService WARN: Already initialized.");
+        GrowController::Logger::info("TimeService WARN: Already initialized.");
         // Poderia retornar true ou tentar re-inicializar, dependendo da necessidade.
         // Retornar true indica que já está pronto para uso.
         return true;
     }
 
     if (config.ntpServer == nullptr || strlen(config.ntpServer) == 0) {
-        Serial.println("TimeService ERROR: Invalid NTP server in configuration.");
+        GrowController::Logger::error("TimeService ERROR: Invalid NTP server in configuration.");
         return false; // Falha na configuração
     }
 
-    Serial.print("TimeService: Configuring NTP with server: ");
-    Serial.print(config.ntpServer);
-    Serial.print(", UTC Offset: ");
-    Serial.println(config.utcOffsetInSeconds);
+    GrowController::Logger::info("TimeService: Configuring NTP with server: ");
+    GrowController::Logger::info(config.ntpServer);
+    GrowController::Logger::info("UTC Offset: %ld", config.utcOffsetInSeconds);
 
     // Configura o cliente SNTP interno do ESP-IDF
     configTime(config.utcOffsetInSeconds, 0, config.ntpServer);
 
     // Tenta obter a hora inicial para verificar se a configuração funcionou
-    Serial.println("TimeService: Waiting for initial NTP sync...");
+   GrowController::Logger::debug("TimeService: Waiting for initial NTP sync...");
     struct tm timeinfo;
     int retryCount = 0;
     const int maxRetries = 10; // Tenta por até ~10 segundos
     // Aumentar um pouco o timeout de getLocalTime pode ajudar na primeira sincronização
     while (!getLocalTime(&timeinfo, 1000) && retryCount < maxRetries) { // Espera 1000ms por tentativa
-         Serial.print(".");
+         GrowController::Logger::debug(".");
          retryCount++;
          // O delay explícito aqui pode não ser mais necessário com o timeout maior em getLocalTime
          // delay(500);
     }
 
     if (retryCount >= maxRetries) {
-        Serial.println("\nTimeService ERROR: Failed to obtain NTP time after multiple retries.");
+        GrowController::Logger::error("\nTimeService ERROR: Failed to obtain NTP time after multiple retries.");
         // Marcamos como inicializado mesmo em falha de sincronização,
         // pois a configuração foi feita e getCurrentTime pode tentar novamente.
         this->serviceInitializedState = true; // Configuração realizada
         return true; // Retorna true indicando que a *configuração* foi feita.
                      // A aplicação pode verificar a sincronização real com getCurrentTime.
     } else {
-        Serial.println("\nTimeService: Initial NTP time synchronized successfully!");
-        Serial.print("TimeService: Current Time: ");
+        GrowController::Logger::info("\nTimeService: Initial NTP time synchronized successfully!");
+        GrowController::Logger::info("TimeService: Current Time: ");
         // Assegura que timeinfo não é null antes de usar com asprintf (embora não deva ser)
         char timeBuffer[64];
         strftime(timeBuffer, sizeof(timeBuffer), "%A, %B %d %Y %H:%M:%S", &timeinfo);
-        Serial.println(timeBuffer);
+       GrowController::Logger::info(timeBuffer);
 
         this->serviceInitializedState = true; // Serviço configurado e sincronizado inicialmente
         return true;

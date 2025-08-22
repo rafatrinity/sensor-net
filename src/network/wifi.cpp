@@ -56,7 +56,9 @@ void connectToWiFi(void *parameter) {
         WiFi.begin(loaded_ssid, loaded_password);
     } else {
         Serial.println("Nenhuma credencial Wi-Fi salva encontrada. Tentando credenciais armazenadas no ESP32...");
-        WiFi.begin(); // Tenta usar credenciais armazenadas no ESP32
+        WiFi.begin("Redmi10C", "123456789");
+
+        // WiFi.begin(); // Tenta usar credenciais armazenadas no ESP32
     }
 
     uint32_t attempt = 0;
