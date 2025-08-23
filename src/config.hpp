@@ -1,97 +1,137 @@
 #ifndef CONFIG_HPP
 #define CONFIG_HPP
 
-// Includes de bibliotecas ainda podem ser necessários por outros módulos
-// que usam tipos definidos aqui, mas não necessariamente o LCD diretamente.
+/**
+ * @file config.hpp
+ * @brief Configurações globais da aplicação GrowController.
+ * Define constantes, estruturas e configurações específicas da placa para o projeto.
+ */
+
 #include <DHT.h>
 #include <freertos/FreeRTOS.h>
 #include <freertos/semphr.h>
 #include <IPAddress.h>
 
-// --- Inclusão Condicional das Configurações da Placa ---
+/**
+ * @brief Inclusão condicional das configurações da placa.
+ * Seleciona o arquivo de configuração da placa com base no modelo definido.
+ */
 #if defined(ARDUINO_ESP32_DEV)
     #include "boards/board_esp32_dev.hpp"
-    #define BOARD_NAME "ESP32 DevKit V1"
+    #define BOARD_NAME "ESP32 DevKit V1" /**< Nome da placa ESP32 DevKit V1 */
 #elif defined(ARDUINO_SEEED_XIAO_ESP32C3)
     #include "boards/board_xiao_c3.hpp"
-     #define BOARD_NAME "Seeed XIAO ESP32-C3"
+    #define BOARD_NAME "Seeed XIAO ESP32-C3" /**< Nome da placa Seeed XIAO ESP32-C3 */
 #else
     #error "Placa não suportada. Crie um arquivo 'src/boards/board_your_board_name.hpp' e inclua-o condicionalmente em config.hpp."
 #endif
 
-// Credenciais do WiFi (Mantém a lógica de UNIT_TEST)
+/**
+ * @brief Credenciais padrão do WiFi.
+ * Usadas para conexão WiFi, com valores diferentes para testes unitários e produção.
+ */
 #ifdef UNIT_TEST
-    #define WIFI_SSID "Wokwi-GUEST"
-    #define WIFI_PASSWORD ""
+    #define WIFI_SSID "Wokwi-GUEST" /**< SSID padrão para testes unitários */
+    #define WIFI_PASSWORD "" /**< Senha padrão para testes unitários (vazia) */
 #else
-    #define WIFI_SSID "Redmi10C" // TODO: Mudar para método seguro
-    #define WIFI_PASSWORD "123456789" // TODO: Mudar para método seguro
+    #define WIFI_SSID "Redmi10C" /**< SSID padrão para produção (TODO: usar método seguro) */
+    #define WIFI_PASSWORD "123456789" /**< Senha padrão para produção (TODO: usar método seguro) */
 #endif
 
-#define STATIC_IP_ENABLED 1 // 1 para habilitar IP estático, 0 para DHCP (se loadWiFiCredentials falhar)
+/**
+ * @brief Configuração de IP estático.
+ * Define se o dispositivo usará IP estático (1) ou DHCP (0).
+ */
+#define STATIC_IP_ENABLED 1
 
 #if STATIC_IP_ENABLED
-    const IPAddress LOCAL_IP(192, 168, 1, 180);
-    const IPAddress GATEWAY_IP(192, 168, 1, 1);
-    const IPAddress SUBNET_MASK(255, 255, 255, 0);
-    const IPAddress PRIMARY_DNS_IP(8, 8, 8, 8);
-    const IPAddress SECONDARY_DNS_IP(8, 8, 4, 4);
+    const IPAddress LOCAL_IP(192, 168, 1, 180); /**< Endereço IP local estático */
+    const IPAddress GATEWAY_IP(192, 168, 1, 1); /**< Endereço do gateway */
+    const IPAddress SUBNET_MASK(255, 255, 255, 0); /**< Máscara de sub-rede */
+    const IPAddress PRIMARY_DNS_IP(8, 8, 8, 8); /**< Endereço do DNS primário */
+    const IPAddress SECONDARY_DNS_IP(8, 8, 4, 4); /**< Endereço do DNS secundário */
 #endif
 
-// --- Configurações do Servidor Web e mDNS ---
-#define HTTP_PORT 80
-#define MDNS_HOSTNAME "greenhouse"
-#define MDNS_SERVICE_NAME "webserver"
+/**
+ * @brief Configurações do servidor web e mDNS.
+ */
+#define HTTP_PORT 80 /**< Porta HTTP do servidor web */
+#define MDNS_HOSTNAME "greenhouse" /**< Nome do host para mDNS */
+#define MDNS_SERVICE_NAME "webserver" /**< Nome do serviço para mDNS */
 
-    // --- Configurações Gerais da Aplicação ---
+/**
+ * @brief Configurações gerais da aplicação.
+ */
+#define BAUD 115200 /**< Taxa de baud para comunicação serial */
 
-#define BAUD 115200
+/**
+ * @brief Configurações de tentativas de inicialização.
+ */
+#define INIT_RETRY_COUNT 3 /**< Número de tentativas de inicialização */
+#define INIT_RETRY_DELAY_MS 1000 /**< Atraso entre tentativas em milissegundos */
 
-    // --- Initialization Retry Configuration ---
-#define INIT_RETRY_COUNT 3       // Number of initialization attempts
-#define INIT_RETRY_DELAY_MS 1000 // Delay between attempts in milliseconds
+/**
+ * @brief Semáforo para sincronização do MQTT.
+ * Declarado como extern, será encapsulado no futuro no MqttManager.
+ */
+extern SemaphoreHandle_t mqttMutex;
 
-    // Semáforos (Ainda como extern - próximos alvos de refatoração)
-    extern SemaphoreHandle_t mqttMutex; // OK por enquanto, será encapsulado no MqttManager
+/**
+ * @brief Estrutura para configurações de WiFi.
+ */
+struct WiFiConfig {
+    const char *ssid = WIFI_SSID; /**< SSID da rede WiFi */
+    const char *password = WIFI_PASSWORD; /**< Senha da rede WiFi */
+};
 
-    // Estruturas de Configuração
-    struct WiFiConfig
-    {
-        const char *ssid = WIFI_SSID;
-        const char *password = WIFI_PASSWORD;
-    };
-
+/**
+ * @brief Estrutura para configurações do MQTT.
+ */
 struct MQTTConfig {
-    const char* server = MQTT_SERVER; 
-    int port = MQTT_PORT;             
-    const char* clientId = MQTT_CLIENT_ID;
-    const char* roomTopic = MQTT_ROOM_TOPIC;
+    const char* server = MQTT_SERVER; /**< Endereço do servidor MQTT */
+    int port = MQTT_PORT; /**< Porta do servidor MQTT */
+    const char* clientId = MQTT_CLIENT_ID; /**< ID do cliente MQTT */
+    const char* roomTopic = MQTT_ROOM_TOPIC; /**< Tópico MQTT para a sala */
 };
 
+/**
+ * @brief Estrutura para configurações de controle GPIO.
+ */
 struct GPIOControlConfig {
-    int humidityControlPin = GPIO_HUMIDITY_PIN;
-    int lightControlPin = GPIO_LIGHT_PIN;
-    int lightControlPin2 = GPIO_LIGHT_PIN2;
+    int humidityControlPin = GPIO_HUMIDITY_PIN; /**< Pino GPIO para controle de umidade */
+    int lightControlPin = GPIO_LIGHT_PIN; /**< Pino GPIO para controle de luz primário */
+    int lightControlPin2 = GPIO_LIGHT_PIN2; /**< Pino GPIO para controle de luz secundário */
 };
 
+/**
+ * @brief Estrutura para configurações de tempo.
+ * Inclui configurações para NTP e RTC DS3231.
+ */
 struct TimeConfig {
-    long utcOffsetInSeconds = -10800;
-    const char* ntpServer = "pool.ntp.org";
+    long utcOffsetInSeconds = -10800; /**< Offset UTC em segundos (ex: -10800 para -3h) */
+    const char* ntpServer = "pool.ntp.org"; /**< Endereço do servidor NTP */
+    bool enableRTC = true; /**< Habilita/desabilita o uso do módulo RTC DS3231 */
 };
 
+/**
+ * @brief Estrutura para configurações de sensores.
+ */
 struct SensorConfig {
-    int dhtPin = DHT_PIN;
-    int dhtType = DHT22;
-    int soilHumiditySensorPin = SOIL_HUMIDITY_PIN;
+    int dhtPin = DHT_PIN; /**< Pino GPIO para o sensor DHT */
+    int dhtType = DHT22; /**< Tipo do sensor DHT (ex: DHT22) */
+    int soilHumiditySensorPin = SOIL_HUMIDITY_PIN; /**< Pino GPIO para o sensor de umidade do solo */
 };
 
-// Estrutura de Configuração Principal da Aplicação
+/**
+ * @brief Estrutura principal de configuração da aplicação.
+ * Agrega todas as configurações específicas dos módulos.
+ */
 struct AppConfig {
-    WiFiConfig wifi;
-    MQTTConfig mqtt;
-    GPIOControlConfig gpioControl;
-    TimeConfig time;
-    SensorConfig sensor;
-    // const char* board = BOARD_NAME; // Pode adicionar se precisar
+    WiFiConfig wifi; /**< Configurações de WiFi */
+    MQTTConfig mqtt; /**< Configurações de MQTT */
+    GPIOControlConfig gpioControl; /**< Configurações de controle GPIO */
+    TimeConfig time; /**< Configurações de tempo (NTP e RTC) */
+    SensorConfig sensor; /**< Configurações de sensores */
 };
+
 #endif // CONFIG_HPP

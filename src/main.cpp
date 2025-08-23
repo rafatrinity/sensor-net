@@ -58,6 +58,16 @@ bool actuatorTasksOk = false;
 bool littleFsOk = false;
 bool dataHistoryOk = false;
 
+// Tarefa FreeRTOS para sincronização periódica do RTC com NTP
+void syncTimeTask(void *pvParameters) {
+    GrowController::TimeService* timeService = static_cast<GrowController::TimeService*>(pvParameters);
+    while (true) {
+        if (timeService->isInitialized()) {
+            timeService->syncRTCFromNTP();
+        }
+        vTaskDelay(pdMS_TO_TICKS(3600000)); // 1 hora
+    }
+}
 
 class CharacteristicCallbacks : public BLECharacteristicCallbacks {
     void onWrite(BLECharacteristic *pChar) override {
@@ -168,11 +178,11 @@ void setup() {
     } else {
         GrowController::Logger::info("Starting WiFi Task...");
         WiFiTaskParams wifiParams = { &appConfig.wifi, (displayOk ? &displayMgr : nullptr) };
-        BaseType_t wifiTaskResult = xTaskCreate( connectToWiFi, "WiFiTask", 4096, (void *)&wifiParams, 2, NULL );
+        BaseType_t wifiTaskResult = xTaskCreate(connectToWiFi, "WiFiTask", 4096, (void *)&wifiParams, 2, NULL);
         if (wifiTaskResult != pdPASS) {
             GrowController::Logger::error("FATAL ERROR: Failed to start WiFi Task! Code: %d", wifiTaskResult);
             if (displayOk) displayMgr.showError("Task WiFi Fail");
-            while(1) { vTaskDelay(pdMS_TO_TICKS(1000)); }
+            while (1) { vTaskDelay(pdMS_TO_TICKS(1000)); }
         }
 
         GrowController::Logger::info("Waiting for WiFi connection from task...");
@@ -207,7 +217,6 @@ void setup() {
         GrowController::Logger::warn("Skipping mDNS setup (No WiFi).");
     }
 
-
     if (wifiOk && littleFsOk) {
         GrowController::Logger::info("Starting Web Server...");
         webServerManager.begin();
@@ -215,11 +224,39 @@ void setup() {
         GrowController::Logger::warn("Skipping Web Server start (No WiFi or LittleFS not mounted).");
     }
 
-    if (wifiOk && !bleAdvertising) { // Ensure WiFi is connected and not in BLE pairing mode
+    if (wifiOk && !bleAdvertising) {
         GrowController::Logger::info("Initializing Alert Manager...");
-        alertManager.begin(); // Initialize the Telegram bot and load config
+        alertManager.begin();
     } else {
         GrowController::Logger::warn("Skipping Alert Manager initialization (WiFi not connected or in BLE mode).");
+    }
+
+    // Inicializar TimeService independentemente de WiFi (RTC pode estar disponível)
+    GrowController::Logger::info("Initializing Time Service...");
+    if (displayOk) displayMgr.showNtpSyncing();
+    timeOk = timeService.initialize(appConfig.time);
+    if (!timeOk) {
+        GrowController::Logger::error("Failed to configure Time Service (e.g. invalid NTP server string and no RTC)!");
+        if (displayOk) displayMgr.showError("Time Cfg Fail");
+    } else {
+        struct tm timeinfo_local_var;
+        if (timeService.getCurrentTime(timeinfo_local_var)) {
+            if (displayOk) displayMgr.showNtpSynced();
+            GrowController::Logger::info("Time Service initial sync successful.");
+        } else {
+            if (displayOk) displayMgr.showError("Time SyncPend");
+            GrowController::Logger::warn("Time Service configured, but initial sync pending/failed.");
+        }
+    }
+
+    // Criar tarefa para sincronização periódica do RTC com NTP
+    if (timeOk) {
+        GrowController::Logger::info("Starting Time Sync Task...");
+        BaseType_t timeSyncTaskResult = xTaskCreate(syncTimeTask, "TimeSyncTask", 2048, &timeService, 1, nullptr);
+        if (timeSyncTaskResult != pdPASS) {
+            GrowController::Logger::error("Failed to start Time Sync Task! Code: %d", timeSyncTaskResult);
+            if (displayOk) displayMgr.showError("Task Time Fail");
+        }
     }
 
     if (!bleAdvertising) {
@@ -241,31 +278,10 @@ void setup() {
             if (displayOk) displayMgr.showError("ActuatorIFail");
         }
 
-        if (wifiOk) {
-            if (displayOk) displayMgr.showNtpSyncing();
-            timeOk = timeService.initialize(appConfig.time);
-            if (!timeOk) {
-                GrowController::Logger::error("Failed to configure Time Service (e.g. invalid NTP server string)!");
-                if (displayOk) displayMgr.showError("NTP Cfg Fail");
-            } else {
-                struct tm timeinfo_local_var;
-                if (timeService.getCurrentTime(timeinfo_local_var)) {
-                    if (displayOk) displayMgr.showNtpSynced();
-                    GrowController::Logger::info("Time Service initial sync successful.");
-                } else {
-                    if (displayOk) displayMgr.showError("NTP SyncPend");
-                    GrowController::Logger::warn("Time Service configured, but initial sync pending/failed.");
-                }
-            }
-        } else {
-            GrowController::Logger::warn("Skipping Time Service initialization (No WiFi).");
-            timeOk = false;
-        }
-
         if (wifiOk && mqttSetupOk) {
             GrowController::Logger::info("Starting MQTT Task...");
             if (displayOk) displayMgr.showMqttConnecting();
-            BaseType_t mqttTaskResult = xTaskCreate( GrowController::MqttManager::taskRunner, "MQTTTask", 4096, &mqttMgr, 1, nullptr );
+            BaseType_t mqttTaskResult = xTaskCreate(GrowController::MqttManager::taskRunner, "MQTTTask", 4096, &mqttMgr, 1, nullptr);
             mqttTaskOk = (mqttTaskResult == pdPASS);
             if (!mqttTaskOk) {
                 GrowController::Logger::error("Failed to start MQTT Task! Code: %d", mqttTaskResult);
@@ -307,12 +323,12 @@ void setup() {
     GrowController::Logger::info("Free Heap: %u bytes", ESP.getFreeHeap());
 
     if (displayOk && !bleAdvertising) {
-        bool systemDegraded = !littleFsOk || !dataHistoryOk || !sensorsOk || !actuatorsOk || !wifiOk || !mqttTaskOk || !sensorTaskOk || !actuatorTasksOk;
+        bool systemDegraded = !littleFsOk || !dataHistoryOk || !sensorsOk || !actuatorsOk || !wifiOk || !mqttTaskOk || !sensorTaskOk || !actuatorTasksOk || !timeOk;
         if (systemDegraded) {
-             displayMgr.printLine(0, "System Started");
-             displayMgr.printLine(1, wifiOk ? WiFi.localIP().toString().c_str() : "Degraded Mode");
+            displayMgr.printLine(0, "System Started");
+            displayMgr.printLine(1, wifiOk ? WiFi.localIP().toString().c_str() : "Degraded Mode");
         } else if (wifiOk && littleFsOk) {
-             displayMgr.printLine(0, "System OK");
+            displayMgr.printLine(0, "System OK");
         }
     } else if (displayOk && bleAdvertising) {
         // Display handled in activatePairingMode
@@ -350,8 +366,8 @@ void loop() {
     webServerManager.handlePeriodicEvents();
 
     // Call AlertManager to check for alert conditions
-    if (wifiOk && !bleAdvertising) { // Only check alerts if WiFi is up and not in BLE mode
-        alertManager.checkAlerts();
+    if (wifiOk && !bleAdvertising) {
+        // alertManager.checkAlerts();
     }
 
     vTaskDelay(pdMS_TO_TICKS(500));

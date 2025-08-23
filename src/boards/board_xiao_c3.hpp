@@ -26,7 +26,7 @@
 
 // --- Configuração do Display LCD/OLED ---
 // Verifique o endereço do seu display! 0x3C ou 0x3D são comuns para OLEDs. 0x27 para LCDs.
-#define LCD_I2C_ADDR 0x3C    // Exemplo para OLED comum no XIAO C3 (VERIFIQUE O SEU!)
+#define LCD_I2C_ADDR 0x27    // Exemplo para OLED comum no XIAO C3 (VERIFIQUE O SEU!)
 #define LCD_COLS 16          // Ajuste se usar OLED maior/diferente
 #define LCD_ROWS 2           // Ajuste se usar OLED maior/diferente
 
