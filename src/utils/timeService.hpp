@@ -65,6 +65,13 @@ public:
      */
     bool syncRTCFromNTP();
 
+    /**
+     * @brief Inicia a tarefa FreeRTOS para sincronização periódica do RTC com o NTP.
+     * @return true Se a tarefa foi criada com sucesso.
+     * @return false Se houve falha ao criar a tarefa.
+     */
+    bool startSyncTask();
+
 private:
     bool serviceInitializedState = false; // Estado interno da classe
     RTC_DS3231 rtc;                      // Instância do RTC DS3231

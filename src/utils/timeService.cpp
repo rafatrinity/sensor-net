@@ -3,6 +3,8 @@
 #include <time.h>    // Para configTime, getLocalTime, struct tm
 #include <string.h>  // Para strlen
 #include <RTClib.h>  // Para o RTC DS3231
+#include <freertos/FreeRTOS.h> // Para xTaskCreate
+#include <freertos/task.h>     // Para vTaskDelay
 
 namespace GrowController {
 
@@ -20,13 +22,16 @@ namespace GrowController {
             return true;
         }
 
-        // Inicializa o RTC DS3231
-        if (!rtc.begin()) {
+        // Inicializa o RTC DS3231, se habilitado
+        if (config.enableRTC && !rtc.begin()) {
             GrowController::Logger::error("TimeService ERROR: Couldn't find RTC DS3231.");
             rtcAvailable = false;
-        } else {
+        } else if (config.enableRTC) {
             rtcAvailable = true;
             GrowController::Logger::info("TimeService: RTC DS3231 found and initialized.");
+        } else {
+            GrowController::Logger::info("TimeService: RTC disabled in configuration.");
+            rtcAvailable = false;
         }
 
         // Configuração do NTP
@@ -49,7 +54,6 @@ namespace GrowController {
         int retryCount = 0;
         const int maxRetries = 10; // Tenta por até ~10 segundos
         while (!getLocalTime(&timeinfo, 1000) && retryCount < maxRetries) {
-            GrowController::Logger::debug(".");
             retryCount++;
         }
 
@@ -106,6 +110,13 @@ namespace GrowController {
             return true;
         }
 
+        if (!rtcAvailable) {
+            // Fallback para tempo interno do ESP32 se tudo falhar
+            time_t now = time(nullptr);
+            localtime_r(&now, &timeinfo);
+            return true;
+        }
+
         // Se nem NTP nem RTC estão disponíveis
         GrowController::Logger::error("TimeService ERROR: No time source available (NTP and RTC failed).");
         return false;
@@ -125,15 +136,35 @@ namespace GrowController {
                         timeinfo.tm_hour, timeinfo.tm_min, timeinfo.tm_sec);
 
         // Verifica discrepância com RTC (ex: > 60s)
-        if (rtcAvailable) {
+        if (rtcAvailable && xSemaphoreTake(rtcMutex.get(), pdMS_TO_TICKS(100)) == pdTRUE) {
             DateTime rtcTime = rtc.now();
             if (std::labs(static_cast<long>(ntpTime.unixtime()) - static_cast<long>(rtcTime.unixtime())) > 60) {
                 rtc.adjust(ntpTime);
+                xSemaphoreGive(rtcMutex.get());
                 GrowController::Logger::info("TimeService: RTC updated from NTP.");
                 return true;
             }
+            xSemaphoreGive(rtcMutex.get());
         }
         return false; // Não precisou atualizar ou RTC não disponível
+    }
+
+    bool TimeService::startSyncTask() {
+        BaseType_t result = xTaskCreate([](void* param) {
+            TimeService* ts = static_cast<TimeService*>(param);
+            while (true) {
+                if (ts->isInitialized()) {
+                    ts->syncRTCFromNTP();
+                }
+                vTaskDelay(pdMS_TO_TICKS(3600000)); // 1 hora
+            }
+        }, "TimeSyncTask", 2048, this, 1, nullptr);
+        if (result != pdPASS) {
+            GrowController::Logger::error("TimeService: Failed to start sync task! Code: %d", result);
+            return false;
+        }
+        GrowController::Logger::info("TimeService: Time sync task started.");
+        return true;
     }
 
 } // namespace GrowController
