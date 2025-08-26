@@ -14,7 +14,7 @@ namespace GrowController
 
   struct TargetValues
   {
-    float airHumidity = 73;
+    float airHumidity = 65;
     float vpd = NAN;
     float soilHumidity = NAN;
     float temperature = 25;
