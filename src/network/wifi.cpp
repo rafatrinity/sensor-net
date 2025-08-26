@@ -131,8 +131,6 @@ void WiFiManager::connectToWiFiTask(void* parameter) {
         if (displayMgr->isInitialized()) {
             displayMgr->showError("WiFi Fail");
         }
-        Logger::info("WiFiManager: Entering BLE configuration mode...");
-        bleMgr->activatePairingMode(*displayMgr);
     }
 
     Logger::info("WiFiManager: WiFi task finished.");
