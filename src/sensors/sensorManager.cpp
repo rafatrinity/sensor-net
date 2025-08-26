@@ -164,7 +164,7 @@ void SensorManager::runSensorTask() {
         }
 
         if (this->displayManager != nullptr && this->displayManager->isInitialized()) {
-            this->displayManager->showSensorData(currentTemperature, currentAirHumidity, currentSoilHumidity);
+            this->displayManager->showSensorData(currentTemperature, currentAirHumidity, currentVpd);
         }
 
         // --- 5. Verificar se é hora de salvar a média na Flash ---

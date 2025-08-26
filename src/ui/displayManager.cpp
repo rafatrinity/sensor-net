@@ -26,7 +26,7 @@ DisplayManager::DisplayManager(uint8_t i2c_addr, uint8_t cols, uint8_t rows, Tim
     spinnerCounter(0),
     lastTemp(NAN),
     lastAirHum(NAN),
-    lastSoilHum(NAN),
+    lastVpd(NAN),
     lastMinute(-1)
 {}
 
@@ -167,7 +167,7 @@ void DisplayManager::showMqttConnected() {
 
 // --- Atualização Principal --- (showSensorData alterado)
 
-void DisplayManager::showSensorData(float temp, float airHum, float soilHum) {
+void DisplayManager::showSensorData(float temp, float airHum, float vpd) {
     if (!initialized || !lcd) return;
 
     struct tm now = {0};
@@ -177,8 +177,8 @@ void DisplayManager::showSensorData(float temp, float airHum, float soilHum) {
     // Verificar mudanças
     bool tempChanged = isnan(temp) != isnan(this->lastTemp) || (!isnan(temp) && abs(temp - this->lastTemp) > 0.1f);
     bool airHumChanged = isnan(airHum) != isnan(this->lastAirHum) || (!isnan(airHum) && abs(airHum - this->lastAirHum) > 0.5f);
-    bool soilHumChanged = isnan(soilHum) != isnan(this->lastSoilHum) || (!isnan(soilHum) && abs(soilHum - this->lastSoilHum) > 0.5f);
-    bool humChanged = airHumChanged || soilHumChanged;
+    bool vpdChanged = isnan(vpd) != isnan(this->lastVpd) || (!isnan(vpd) && abs(vpd - this->lastVpd) > 0.5f);
+    bool humChanged = airHumChanged || vpdChanged;
     // Atualiza se minuto mudou OU se disponibilidade da hora mudou (de --:-- para HH:MM ou vice-versa)
     bool minuteChanged = (timeAvailable && now.tm_min != this->lastMinute) || (timeAvailable != (this->lastMinute >= 0));
 
@@ -214,8 +214,8 @@ void DisplayManager::showSensorData(float temp, float airHum, float soilHum) {
             if (!isnan(airHum)) { snprintf(airPart, sizeof(airPart), "Air:%.0f%% ", airHum); this->lastAirHum = airHum; }
             else { snprintf(airPart, sizeof(airPart), "Air:ERR "); this->lastAirHum = NAN; }
 
-            if (!isnan(soilHum)) { snprintf(soilPart, sizeof(soilPart), "Sol:%.0f%%", soilHum); this->lastSoilHum = soilHum; }
-            else { snprintf(soilPart, sizeof(soilPart), "Sol:ERR"); this->lastSoilHum = NAN; }
+            if (!isnan(vpd)) { snprintf(soilPart, sizeof(soilPart), "VPD:%.0f%%", vpd); this->lastVpd = vpd; }
+            else { snprintf(soilPart, sizeof(soilPart), "VPD:ERR"); this->lastVpd = NAN; }
 
             snprintf(line1Str, sizeof(line1Str), "%s%s", airPart, soilPart);
             lcd->setCursor(0, 1); lcd->print(line1Str);

@@ -48,9 +48,9 @@ public:
      * @brief Atualiza a exibição principal com dados de sensores e hora. Thread-safe.
      * @param temp Temperatura em Celsius.
      * @param airHum Umidade do ar em %.
-     * @param soilHum Umidade do solo em %.
+     * @param vpd Defict de pressao de vapor em hPa.
      */
-    void showSensorData(float temp, float airHum, float soilHum); // <<< USARÁ timeService
+    void showSensorData(float temp, float airHum, float vpd); // <<< USARÁ timeService
 
     void updateSpinner();
     bool isInitialized() const;
@@ -68,7 +68,7 @@ private:
     int8_t spinnerCounter = 0;
     float lastTemp = NAN;
     float lastAirHum = NAN;
-    float lastSoilHum = NAN;
+    float lastVpd = NAN;
     int lastMinute = -1;
 
     static const char* SPINNER_GLYPHS;
