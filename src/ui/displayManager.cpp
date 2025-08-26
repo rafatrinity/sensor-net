@@ -209,15 +209,15 @@ void DisplayManager::showSensorData(float temp, float airHum, float vpd) {
         if (humChanged && lcdRows > 1) {
             char line1Str[lcdCols + 1] = {0};
             char airPart[12] = {0};
-            char soilPart[12] = {0};
+            char vpdPart[12] = {0};
 
             if (!isnan(airHum)) { snprintf(airPart, sizeof(airPart), "Air:%.0f%% ", airHum); this->lastAirHum = airHum; }
             else { snprintf(airPart, sizeof(airPart), "Air:ERR "); this->lastAirHum = NAN; }
 
-            if (!isnan(vpd)) { snprintf(soilPart, sizeof(soilPart), "VPD:%.0f%%", vpd); this->lastVpd = vpd; }
-            else { snprintf(soilPart, sizeof(soilPart), "VPD:ERR"); this->lastVpd = NAN; }
+            if (!isnan(vpd)) { snprintf(vpdPart, sizeof(vpdPart), "VPD:%.2f%%", vpd); this->lastVpd = vpd; }
+            else { snprintf(vpdPart, sizeof(vpdPart), "VPD:ERR"); this->lastVpd = NAN; }
 
-            snprintf(line1Str, sizeof(line1Str), "%s%s", airPart, soilPart);
+            snprintf(line1Str, sizeof(line1Str), "%s%s", airPart, vpdPart);
             lcd->setCursor(0, 1); lcd->print(line1Str);
             for (int i = strlen(line1Str); i < lcdCols; ++i) lcd->print(" ");
         }
