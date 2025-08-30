@@ -78,6 +78,8 @@ private:
     bool rtcAvailable = false;           // Flag para indicar se o RTC está disponível
     unsigned long lastSyncTime = 0;      // Última sincronização NTP->RTC (em milissegundos)
     FreeRTOSMutex rtcMutex;              // Mutex para acesso thread-safe ao RTC
+    TaskHandle_t syncTaskHandle = nullptr; // Handle da tarefa de sincronização
+
 };
 
 } // namespace GrowController
