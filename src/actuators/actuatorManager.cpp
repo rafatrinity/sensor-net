@@ -97,12 +97,13 @@ void ActuatorManager::checkAndControlLight(const struct tm& lightOn, const struc
 
     // Aplica o estado e loga apenas na mudança
     int desiredState = shouldBeOn ? HIGH : LOW;
-    // Ler estado atual para evitar escritas desnecessárias? Opcional.
-    // int currentState = digitalRead(lightPin);
-    // if (desiredState != currentState) { ... }
 
-    digitalWrite(gpioConfig.lightControlPin, desiredState);
-    digitalWrite(gpioConfig.lightControlPin2, desiredState); 
+    int currentState = digitalRead(lightPin);
+    if (desiredState != currentState) { 
+        digitalWrite(gpioConfig.lightControlPin, desiredState);
+        digitalWrite(gpioConfig.lightControlPin2, desiredState); 
+     }
+
 
     if (desiredState != this->lastLightState) {
         Logger::info("ActuatorManager: Light state changed to %s (Pin: %d, Schedule: %02d:%02d-%02d:%02d, Now: %02d:%02d)",
