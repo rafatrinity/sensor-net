@@ -235,8 +235,8 @@ float SensorManager::_readTemperatureFromSensor() {
 }
 
 float SensorManager::_readHumidityFromSensor() {
-     if (!dhtSensor) { return NAN; }
-     return dhtSensor->readHumidity();
+    if (!dhtSensor) { return NAN; }
+    return dhtSensor->readHumidity();
 }
 
 float SensorManager::_readSoilHumidityFromSensor() const {
@@ -304,7 +304,7 @@ float SensorManager::getTemperature() const {
 
 float SensorManager::getHumidity() const {
     float hum = NAN;
-     if (!initialized) return NAN;
+    if (!initialized) return NAN;
     if (sensorDataMutex && xSemaphoreTake(sensorDataMutex.get(), MUTEX_TIMEOUT) == pdTRUE) {
         hum = this->cachedHumidity;
         xSemaphoreGive(sensorDataMutex.get());
@@ -314,7 +314,7 @@ float SensorManager::getHumidity() const {
 
 float SensorManager::getSoilHumidity() const {
     float soilHum = NAN;
-     if (!initialized) return NAN;
+    if (!initialized) return NAN;
     if (sensorDataMutex && xSemaphoreTake(sensorDataMutex.get(), MUTEX_TIMEOUT) == pdTRUE) {
         soilHum = this->cachedSoilHumidity;
         xSemaphoreGive(sensorDataMutex.get());
@@ -324,7 +324,7 @@ float SensorManager::getSoilHumidity() const {
 
 float SensorManager::getVpd() const {
     float vpd_val = NAN;
-     if (!initialized) return NAN;
+    if (!initialized) return NAN;
     if (sensorDataMutex && xSemaphoreTake(sensorDataMutex.get(), MUTEX_TIMEOUT) == pdTRUE) {
         vpd_val = this->cachedVpd;
         xSemaphoreGive(sensorDataMutex.get());

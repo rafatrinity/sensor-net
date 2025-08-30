@@ -9,7 +9,7 @@ namespace GrowController {
 
 // Definição das constantes estáticas
 const TickType_t ActuatorManager::LIGHT_CHECK_INTERVAL_MS = pdMS_TO_TICKS(5000);     // 5 segundos
-const TickType_t ActuatorManager::HUMIDITY_CHECK_INTERVAL_MS = pdMS_TO_TICKS(10000); // 10 segundos
+const TickType_t ActuatorManager::HUMIDITY_CHECK_INTERVAL_MS = pdMS_TO_TICKS(5000); // 5 segundos
 
 // --- Construtor e Destrutor ---
 

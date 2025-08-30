@@ -205,7 +205,7 @@ namespace GrowController
   bool TargetDataManager::_updateFloatValue(const char *key, const JsonDocument &doc, float &outValue)
   {
     // Usa doc[key].is<float>() que já verifica existência e tipo.
-    if (doc[key].is<float>())
+    if (doc[key].is<float>() && doc[key].as<float>() > 0.0f && doc[key].as<float>() <= 100.0f)
     {
       float newValue = doc[key].as<float>();
       if (isnan(outValue) != isnan(newValue) || (!isnan(outValue) && !isnan(newValue) && fabs(outValue - newValue) > 1e-6)) {
