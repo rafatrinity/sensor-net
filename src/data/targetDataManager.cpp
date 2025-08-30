@@ -13,7 +13,6 @@ namespace GrowController
   const char* NVS_KEY_TG_BOT_TOKEN = "CFG_TG_TOKEN";
   const char* NVS_KEY_TG_CHAT_ID = "CFG_TG_CHATID";
 
-  // --- Construtor ---
   TargetDataManager::TargetDataManager() : _nvsHandle(0) // Initialize _nvsHandle to 0 or a similar invalid value
   {
     dataMutex = xSemaphoreCreateMutex();
@@ -58,7 +57,6 @@ namespace GrowController
     }
   }
 
-  // --- Destrutor ---
   TargetDataManager::~TargetDataManager()
   {
     if (_nvsHandle != 0) { // Check if _nvsHandle is valid before closing
@@ -71,7 +69,6 @@ namespace GrowController
     }
   }
 
-  // --- updateTargetsFromJson ---
   bool TargetDataManager::updateTargetsFromJson(const JsonDocument &doc)
   {
     bool updated = false;
@@ -111,7 +108,6 @@ namespace GrowController
     return updated;
   }
 
-  // --- getTargets ---
   TargetValues TargetDataManager::getTargets() const
   {
     TargetValues localCopy = {};
@@ -136,7 +132,6 @@ namespace GrowController
     return localCopy;
   }
 
-  // --- getTargetAirHumidity ---
   float TargetDataManager::getTargetAirHumidity() const
   {
     float value = NAN;
@@ -158,7 +153,6 @@ namespace GrowController
     return value;
   }
 
-  // --- getLightOnTime ---
   struct tm TargetDataManager::getLightOnTime() const
   {
     struct tm timeCopy = {};
@@ -180,7 +174,6 @@ namespace GrowController
     return timeCopy;
   }
 
-  // --- getLightOffTime ---
   struct tm TargetDataManager::getLightOffTime() const
   {
     struct tm timeCopy = {};
@@ -201,7 +194,6 @@ namespace GrowController
     return timeCopy;
   }
 
-  // --- Helper _updateFloatValue ---
   bool TargetDataManager::_updateFloatValue(const char *key, const JsonDocument &doc, float &outValue)
   {
     // Usa doc[key].is<float>() que já verifica existência e tipo.
@@ -224,7 +216,6 @@ namespace GrowController
     return false;
   }
 
-  // --- Helper _updateTimeValue ---
   bool TargetDataManager::_updateTimeValue(const char *key, const JsonDocument &doc, struct tm &outValue)
   {
     // Usa doc[key].is<String>() que já verifica existência e tipo.
@@ -256,7 +247,6 @@ namespace GrowController
     return false;
   }
 
-  // --- _loadTargetsFromNVS ---
   void TargetDataManager::_loadTargetsFromNVS()
   {
     Logger::info("TargetMgr: Attempting to load targets from NVS...");
@@ -485,7 +475,6 @@ namespace GrowController
     }
   }
 
-  // --- _saveTargetsToNVS ---
   void TargetDataManager::_saveTargetsToNVS()
   {
     Logger::info("TargetMgr: Attempting to save targets to NVS...");

@@ -250,7 +250,6 @@ void ActuatorManager::runLightControlTask() {
     }
 }
 
-
 void ActuatorManager::humidityControlTaskWrapper(void* pvParameters) {
     ActuatorManager* instance = static_cast<ActuatorManager*>(pvParameters);
      if (instance) {
@@ -276,13 +275,10 @@ void ActuatorManager::runHumidityControlTask() {
 }
 
 bool ActuatorManager::isLightRelayOn() const {
-    if (!initialized) return false; // Ou o estado padrão que você preferir se não inicializado
-    // A lógica do relé pode ser invertida (LOW para ON). Ajuste conforme necessário.
     return digitalRead(gpioConfig.lightControlPin) == HIGH;
 }
 
 bool ActuatorManager::isHumidifierRelayOn() const {
-    if (!initialized) return false;
     return digitalRead(gpioConfig.humidifierControlPin) == HIGH;
 }
 } // namespace GrowController

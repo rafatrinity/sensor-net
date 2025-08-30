@@ -275,21 +275,12 @@ bool initializeSystem(SystemStatus& status) {
  */
 void eventTask(void* pvParameters) {
     SystemStatus* status = static_cast<SystemStatus*>(pvParameters);
-    static unsigned long lastSseSendTime = 0;
     while (true) {
         if (status->wifiOk && status->littleFsOk && !bleManager.isAdvertising()) {
-            unsigned long currentMillis = millis();
-            if (currentMillis - lastSseSendTime > 2000) {
-                webServerManager.sendSensorUpdateEvent();
-                webServerManager.sendStatusUpdateEvent();
-                lastSseSendTime = currentMillis;
-            }
             webServerManager.handlePeriodicEvents();
-            if (status->wifiOk) {
-                // alertManager.checkAlerts();
-            }
+            alertManager.checkAlerts();
         }
-        vTaskDelay(pdMS_TO_TICKS(500));
+        vTaskDelay(pdMS_TO_TICKS(1000));
     }
 }
 
