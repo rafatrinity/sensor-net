@@ -54,9 +54,7 @@ bool ActuatorManager::initialize() {
     Logger::info(" - Light Control Pin: %d", gpioConfig.lightControlPin);
     pinMode(gpioConfig.lightControlPin, OUTPUT);
     digitalWrite(gpioConfig.lightControlPin, LOW); // Estado inicial desligado
-    pinMode(gpioConfig.lightControlPin2, OUTPUT);
-    digitalWrite(gpioConfig.lightControlPin2, LOW); // Estado inicial desligado
-
+    
     // Configura Pino de Umidade
     Logger::info(" - Humidity Control Pin: %d", gpioConfig.humidifierControlPin);
     pinMode(gpioConfig.humidifierControlPin, OUTPUT);
