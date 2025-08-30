@@ -98,7 +98,7 @@ void ActuatorManager::checkAndControlLight(const struct tm& lightOn, const struc
     // Aplica o estado e loga apenas na mudança
     int desiredState = shouldBeOn ? HIGH : LOW;
 
-    int currentState = digitalRead(lightPin);
+    int currentState = digitalRead(gpioConfig.lightControlPin);
     if (desiredState != currentState) { 
         digitalWrite(gpioConfig.lightControlPin, desiredState);
         digitalWrite(gpioConfig.lightControlPin2, desiredState); 
