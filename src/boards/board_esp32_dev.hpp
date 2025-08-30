@@ -4,9 +4,10 @@
 // --- Definições de Pinos para ESP32 DevKit V1 ---
 
 // Pinos de Controle GPIO (Atuadores)
-#define GPIO_HUMIDITY_PIN 2  // Pino para controlar umidificador/ventilador
+#define GPIO_HUMIDITY_PIN 2  // Pino para controlar umidificador
+#define GPIO_DEHUMIDITY_PIN 3 // Pino para controlar desumidificador
 #define GPIO_LIGHT_PIN 5     // Pino para controlar a iluminação
-#define GPIO_LIGHT_PIN2 6     // Pino para controlar a iluminação
+// #define GPIO_LIGHT_PIN2 6     // Pino para controlar a iluminação
 
 // Pinos de Sensores
 #define DHT_PIN 4            // Pino de dados do sensor DHT22

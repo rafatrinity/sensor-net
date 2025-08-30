@@ -34,8 +34,8 @@
     #define WIFI_SSID "Wokwi-GUEST" /**< SSID padrão para testes unitários */
     #define WIFI_PASSWORD "" /**< Senha padrão para testes unitários (vazia) */
 #else
-    #define WIFI_SSID "Redmi10C" /**< SSID padrão para produção (TODO: usar método seguro) */
-    #define WIFI_PASSWORD "123456789" /**< Senha padrão para produção (TODO: usar método seguro) */
+    #define WIFI_SSID "Rafael" /**< SSID padrão para produção (TODO: usar método seguro) */
+    #define WIFI_PASSWORD "ktm.6101" /**< Senha padrão para produção (TODO: usar método seguro) */
 #endif
 
 /**
@@ -98,9 +98,10 @@ struct MQTTConfig {
  * @brief Estrutura para configurações de controle GPIO.
  */
 struct GPIOControlConfig {
-    int humidityControlPin = GPIO_HUMIDITY_PIN; /**< Pino GPIO para controle de umidade */
+    int humidifierControlPin = GPIO_HUMIDITY_PIN; /**< Pino GPIO para controle de umidade */
+    int dehumidifierControlPin = GPIO_DEHUMIDITY_PIN; /**< Pino GPIO para controle de desumidificação */
     int lightControlPin = GPIO_LIGHT_PIN; /**< Pino GPIO para controle de luz primário */
-    int lightControlPin2 = GPIO_LIGHT_PIN2; /**< Pino GPIO para controle de luz secundário */
+    // int lightControlPin2 = GPIO_LIGHT_PIN2; /**< Pino GPIO para controle de luz secundário */
 };
 
 /**

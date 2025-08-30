@@ -100,9 +100,8 @@ private:
      * @brief Checks current humidity against target humidity and controls the humidifier relay.
      * @param currentHumidity The current humidity reading from sensors.
      * @param targetHumidity The desired target humidity.
-     * @param humidityPin The GPIO pin connected to the humidifier relay.
      */
-    void checkAndControlHumidity(float currentHumidity, float targetHumidity, int humidityPin);
+    void checkAndControlHumidity(float currentHumidity, float targetHumidity);
 
     /**
      * @brief Main loop for the light control task.

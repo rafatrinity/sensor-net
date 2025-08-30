@@ -58,9 +58,9 @@ bool ActuatorManager::initialize() {
     digitalWrite(gpioConfig.lightControlPin2, LOW); // Estado inicial desligado
 
     // Configura Pino de Umidade
-    Logger::info(" - Humidity Control Pin: %d", gpioConfig.humidityControlPin);
-    pinMode(gpioConfig.humidityControlPin, OUTPUT);
-    digitalWrite(gpioConfig.humidityControlPin, LOW); // Estado inicial desligado
+    Logger::info(" - Humidity Control Pin: %d", gpioConfig.humidifierControlPin);
+    pinMode(gpioConfig.humidifierControlPin, OUTPUT);
+    digitalWrite(gpioConfig.humidifierControlPin, LOW); // Estado inicial desligado
 
     initialized = true;
     Logger::info("ActuatorManager: GPIOs Initialized.");
@@ -101,7 +101,7 @@ void ActuatorManager::checkAndControlLight(const struct tm& lightOn, const struc
     int currentState = digitalRead(gpioConfig.lightControlPin);
     if (desiredState != currentState) { 
         digitalWrite(gpioConfig.lightControlPin, desiredState);
-        digitalWrite(gpioConfig.lightControlPin2, desiredState); 
+        // digitalWrite(gpioConfig.lightControlPin2, desiredState); 
      }
 
 
@@ -116,27 +116,26 @@ void ActuatorManager::checkAndControlLight(const struct tm& lightOn, const struc
     }
 }
 
-void ActuatorManager::checkAndControlHumidity(float currentHumidity, float targetHumidity, int humidityPin) {
+void ActuatorManager::checkAndControlHumidity(float currentHumidity, float targetHumidity) {
     // Validação (igual à anterior)
-    if (isnan(currentHumidity) || isnan(targetHumidity) || targetHumidity <= 0.0f) {
-        if (digitalRead(humidityPin) == HIGH) {
-            digitalWrite(humidityPin, LOW);
+    if (isnan(currentHumidity) || isnan(targetHumidity) || targetHumidity <= 0.0f || currentHumidity <= 0.0f) {
+        if (digitalRead(gpioConfig.humidifierControlPin) == HIGH) {
+            digitalWrite(gpioConfig.humidifierControlPin, LOW);
             Logger::info("ActuatorManager: Humidifier turned OFF due to invalid data (Current: %.1f, Target: %.1f, Pin: %d)",
-                          currentHumidity, targetHumidity, humidityPin);
+                          currentHumidity, targetHumidity, gpioConfig.humidifierControlPin);
         }
         return;
     }
 
-    // Lógica de controle (igual à anterior)
     bool shouldBeOn = (currentHumidity < targetHumidity);
-    int currentState = digitalRead(humidityPin);
+    int currentState = digitalRead(gpioConfig.humidifierControlPin);
     int desiredState = shouldBeOn ? HIGH : LOW;
 
     if (desiredState != currentState) {
-        digitalWrite(humidityPin, desiredState);
+        digitalWrite(gpioConfig.humidifierControlPin, desiredState);
         Logger::info("ActuatorManager: Humidifier state changed to %s (Current: %.1f%%, Target: %.1f%%, Pin: %d)",
                       shouldBeOn ? "ON" : "OFF",
-                      currentHumidity, targetHumidity, humidityPin);
+                      currentHumidity, targetHumidity, gpioConfig.humidifierControlPin);
     }
 }
 
@@ -243,7 +242,7 @@ void ActuatorManager::runHumidityControlTask() {
         float targetAirHumidity = targetDataManager.getTargetAirHumidity();
 
         // Chama método de controle interno
-        checkAndControlHumidity(currentAirHumidity, targetAirHumidity, gpioConfig.humidityControlPin);
+        checkAndControlHumidity(currentAirHumidity, targetAirHumidity);
 
         vTaskDelay(HUMIDITY_CHECK_INTERVAL_MS);
     }
@@ -257,6 +256,6 @@ bool ActuatorManager::isLightRelayOn() const {
 
 bool ActuatorManager::isHumidifierRelayOn() const {
     if (!initialized) return false;
-    return digitalRead(gpioConfig.humidityControlPin) == HIGH;
+    return digitalRead(gpioConfig.humidifierControlPin) == HIGH;
 }
 } // namespace GrowController
