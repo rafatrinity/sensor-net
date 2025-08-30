@@ -12,18 +12,24 @@
 namespace GrowController
 {
 
+  /**
+   * @brief Estrutura para armazenar os valores alvo do sistema de controle de cultivo.
+   */
   struct TargetValues
   {
-    float airHumidity = 65;
-    float vpd = NAN;
-    float soilHumidity = NAN;
-    float temperature = 25;
-    struct tm lightOnTime;
-    struct tm lightOffTime;
-    float temperatureAlertThreshold = NAN; // e.g., +/- 2 degrees
-    float humidityAlertThreshold = NAN;  // e.g., +/- 5 percent
+    float airHumidity = 65;                ///< Umidade do ar alvo (em %, padrão: 65).
+    float vpd = NAN;                       ///< Déficit de pressão de vapor alvo (em kPa, padrão: NAN).
+    float soilHumidity = NAN;              ///< Umidade do solo alvo (em %, padrão: NAN).
+    float temperature = 25;                ///< Temperatura alvo (em °C, padrão: 25).
+    struct tm lightOnTime;                 ///< Horário alvo para ligar a luz (hora e minuto).
+    struct tm lightOffTime;                ///< Horário alvo para desligar a luz (hora e minuto).
+    float temperatureAlertThreshold = NAN; ///< Limiar de alerta para temperatura (em °C, padrão: NAN, e.g., +/- 2 graus).
+    float humidityAlertThreshold = NAN;    ///< Limiar de alerta para umidade (em %, padrão: NAN, e.g., +/- 5%).
   };
 
+  /**
+   * @brief Classe para gerenciar valores alvo do sistema de cultivo, com persistência em NVS e thread-safety.
+   */
   class TargetDataManager
   {
   public:
@@ -33,7 +39,7 @@ namespace GrowController
     TargetDataManager();
 
     /**
-     * @brief Destrutor. Libera o mutex.
+     * @brief Destrutor. Libera o mutex e fecha o handle do NVS.
      */
     ~TargetDataManager();
 
@@ -82,15 +88,54 @@ namespace GrowController
      */
     struct tm getLightOffTime() const;
 
-    // Adicione getters para vpd, soilHumidity, temperature se forem necessários individualmente
+    /**
+     * @brief Obtém o limiar de alerta para temperatura.
+     * Thread-safe.
+     * @return float Limiar em °C, ou NAN se não definido ou erro ao obter mutex.
+     */
     float getTemperatureAlertThreshold() const;
+
+    /**
+     * @brief Obtém o limiar de alerta para umidade.
+     * Thread-safe.
+     * @return float Limiar em %, ou NAN se não definido ou erro ao obter mutex.
+     */
     float getHumidityAlertThreshold() const;
+
+    /**
+     * @brief Obtém o token do bot do Telegram configurado para notificações.
+     * Thread-safe.
+     * @return String O token do bot, ou string vazia se não configurado ou em caso de erro no mutex.
+     */
     String getTelegramBotToken() const;
+
+    /**
+     * @brief Obtém o ID do chat do Telegram configurado para notificações.
+     * Thread-safe.
+     * @return String O ID do chat, ou string vazia se não configurado ou em caso de erro no mutex.
+     */
     String getTelegramChatId() const;
-    bool updateTelegramConfig(const String& token, const String& chatId);
+
+    /**
+     * @brief Atualiza as configurações do Telegram (token do bot e ID do chat) e as persiste no NVS.
+     * Thread-safe.
+     * @param token O token do bot do Telegram.
+     * @param chatId O ID do chat do Telegram.
+     * @return bool True se a configuração foi atualizada e salva com sucesso, false caso contrário.
+     */
+    bool updateTelegramConfig(const String &token, const String &chatId);
 
   private:
+    /**
+     * @brief Carrega os valores alvo do armazenamento não volátil (NVS).
+     * Thread-safe. Carrega os valores salvos anteriormente ou mantém os padrões se não encontrados.
+     */
     void _loadTargetsFromNVS();
+
+    /**
+     * @brief Salva os valores alvo atuais no armazenamento não volátil (NVS).
+     * Thread-safe. Persiste todos os valores da estrutura currentTargets.
+     */
     void _saveTargetsToNVS();
 
     /**
@@ -113,13 +158,13 @@ namespace GrowController
      */
     bool _updateTimeValue(const char *key, const JsonDocument &doc, struct tm &outValue);
 
-    TargetValues currentTargets;                              // Armazena os valores
-    String currentTelegramBotToken;
-    String currentTelegramChatId;
-    mutable SemaphoreHandle_t dataMutex;                      // Mutex para proteger currentTargets (mutable para getters const)
-    static const TickType_t mutexTimeout = pdMS_TO_TICKS(200); // Timeout para leituras
-    static const char* NVS_NAMESPACE;
-    nvs_handle_t _nvsHandle;
+    TargetValues currentTargets;                               ///< Valores alvo atuais do sistema.
+    String currentTelegramBotToken;                            ///< Token do bot do Telegram para notificações.
+    String currentTelegramChatId;                              ///< ID do chat do Telegram para notificações.
+    mutable SemaphoreHandle_t dataMutex;                       ///< Mutex para proteger acesso a currentTargets (mutable para getters const).
+    static const TickType_t mutexTimeout = pdMS_TO_TICKS(200); ///< Timeout para aquisição do mutex em leituras (200 ms).
+    static const char *NVS_NAMESPACE;                          ///< Namespace usado para armazenamento no NVS.
+    nvs_handle_t _nvsHandle;                                   ///< Handle para acesso ao armazenamento NVS.
   };
 
 } // namespace GrowController
