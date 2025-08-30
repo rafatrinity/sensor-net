@@ -117,25 +117,52 @@ void ActuatorManager::checkAndControlLight(const struct tm& lightOn, const struc
 }
 
 void ActuatorManager::checkAndControlHumidity(float currentHumidity, float targetHumidity) {
-    // Validação (igual à anterior)
+    // Validação dos dados de entrada
     if (isnan(currentHumidity) || isnan(targetHumidity) || targetHumidity <= 0.0f || currentHumidity <= 0.0f) {
         if (digitalRead(gpioConfig.humidifierControlPin) == HIGH) {
             digitalWrite(gpioConfig.humidifierControlPin, LOW);
             Logger::info("ActuatorManager: Humidifier turned OFF due to invalid data (Current: %.1f, Target: %.1f, Pin: %d)",
                           currentHumidity, targetHumidity, gpioConfig.humidifierControlPin);
         }
+        if (digitalRead(gpioConfig.dehumidifierControlPin) == HIGH) {
+            digitalWrite(gpioConfig.dehumidifierControlPin, LOW);
+            Logger::info("ActuatorManager: Dehumidifier turned OFF due to invalid data (Current: %.1f, Target: %.1f, Pin: %d)",
+                          currentHumidity, targetHumidity, gpioConfig.dehumidifierControlPin);
+        }
         return;
     }
 
-    bool shouldBeOn = (currentHumidity < targetHumidity);
-    int currentState = digitalRead(gpioConfig.humidifierControlPin);
-    int desiredState = shouldBeOn ? HIGH : LOW;
+    // Calcula a diferença absoluta entre a umidade atual e o alvo
+    float humidityDifference = abs(currentHumidity - targetHumidity);
+    bool humidifierShouldBeOn = false;
+    bool dehumidifierShouldBeOn = false;
 
-    if (desiredState != currentState) {
-        digitalWrite(gpioConfig.humidifierControlPin, desiredState);
+    // Verifica se está fora da tolerância de 5 pontos percentuais
+    if (humidityDifference > 5.0f) {
+        humidifierShouldBeOn = (currentHumidity < targetHumidity);
+        dehumidifierShouldBeOn = (currentHumidity > targetHumidity);
+    }
+
+    // Controla o umidificador
+    int humidifierCurrentState = digitalRead(gpioConfig.humidifierControlPin);
+    int humidifierDesiredState = humidifierShouldBeOn ? HIGH : LOW;
+
+    if (humidifierDesiredState != humidifierCurrentState) {
+        digitalWrite(gpioConfig.humidifierControlPin, humidifierDesiredState);
         Logger::info("ActuatorManager: Humidifier state changed to %s (Current: %.1f%%, Target: %.1f%%, Pin: %d)",
-                      shouldBeOn ? "ON" : "OFF",
+                      humidifierShouldBeOn ? "ON" : "OFF",
                       currentHumidity, targetHumidity, gpioConfig.humidifierControlPin);
+    }
+
+    // Controla o desumidificador
+    int dehumidifierCurrentState = digitalRead(gpioConfig.dehumidifierControlPin);
+    int dehumidifierDesiredState = dehumidifierShouldBeOn ? HIGH : LOW;
+
+    if (dehumidifierDesiredState != dehumidifierCurrentState) {
+        digitalWrite(gpioConfig.dehumidifierControlPin, dehumidifierDesiredState);
+        Logger::info("ActuatorManager: Dehumidifier state changed to %s (Current: %.1f%%, Target: %.1f%%, Pin: %d)",
+                      dehumidifierShouldBeOn ? "ON" : "OFF",
+                      currentHumidity, targetHumidity, gpioConfig.dehumidifierControlPin);
     }
 }
 
