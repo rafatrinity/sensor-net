@@ -276,6 +276,10 @@ float SensorManager::_readSoilHumidityFromSensor() const {
 }
 
 float SensorManager::_calculateVpd(float temp, float hum) {
+    return calculateVpd(temp, hum);
+}
+
+float SensorManager::calculateVpd(float temp, float hum) {
     if (isnan(temp) || isnan(hum) || hum < 0.0f || hum > 100.0f || temp < -20.0f || temp > 70.0f ) {
         return NAN;
     }
