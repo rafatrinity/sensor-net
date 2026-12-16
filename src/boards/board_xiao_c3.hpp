@@ -14,7 +14,7 @@
 
 // Pinos de Sensores
 #define DHT_PIN 10           // (D10) Pino de dados do sensor DHT22
-#define SOIL_HUMIDITY_PIN 2 // (D2 - ADC1_CH2) Pino para o sensor de umidade do solo
+#define SOIL_HUMIDITY_PIN 2 // (D0 - ADC1_CH2) Pino para o sensor de umidade do solo
 
 // Define o pino do botão para ativar o modo de pareamento
 #define PAIRING_BUTTON_PIN 1
