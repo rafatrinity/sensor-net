@@ -98,6 +98,14 @@ public:
      */
     bool isInitialized() const;
 
+    /**
+     * @brief Calcula o Déficit de Pressão de Vapor (VPD). Função pura.
+     * @param temp Temperatura em Celsius.
+     * @param hum Umidade do ar em %.
+     * @return float VPD em kPa ou NAN se entradas inválidas.
+     */
+    static float calculateVpd(float temp, float hum);
+
 
 private:
     /**
@@ -125,13 +133,7 @@ private:
      */
     float _readSoilHumidityFromSensor() const; // MOVIDO PARA PRIVATE, RENOMEADO
 
-    /**
-     * @brief Calcula o Déficit de Pressão de Vapor (VPD).
-     * @param temp Temperatura em Celsius.
-     * @param hum Umidade do ar em %.
-     * @return float VPD em kPa ou NAN se entradas inválidas.
-     */
-    float _calculateVpd(float temp, float hum); // MOVIDO PARA PRIVATE, RENOMEADO, NÃO ESTÁTICO
+    float _calculateVpd(float temp, float hum);
 
     /**
      * @brief Wrapper estático para a função da tarefa FreeRTOS.

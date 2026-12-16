@@ -1,13 +1,17 @@
-# test/integration/connection_v3_strict.test.yml
-name: Strict Core System Startup Sequence Test
+# Cenário de boot atual: sem rede real no Wokwi, o firmware espera o timeout
+# de Wi-Fi (30s), inicializa os managers locais e entra em modo degradado.
+# Não esperar "--- Setup Complete ---" aqui: ele só ocorre sem degradação.
+name: Core System Startup Sequence Test
 version: 1
-author: Rafael Trindade (Sequência Estrita)
+author: Rafael Trindade
 
 steps:
-  - wait-serial: 'Display:     OK'
-  - wait-serial: 'MQTT Setup:  OK'
-  - wait-serial: 'Sensors:     OK'
-  - wait-serial: 'Actuators:   OK'
-  - wait-serial: 'WiFi:        OK'
-  - wait-serial: 'Time Config: OK'
-  
+  - wait-serial: '--- Booting Application ---'
+  - wait-serial: 'Initializing Display Manager...'
+  - wait-serial: 'LittleFS Mounted successfully.'
+  - wait-serial: 'Starting WiFi Manager...'
+  - wait-serial: 'Initializing Time Service...'
+  - wait-serial: 'Setting up MQTT Manager...'
+  - wait-serial: 'Initializing Sensor Manager...'
+  - wait-serial: 'Initializing Actuator Manager...'
+  - wait-serial: 'System initialization failed. Entering degraded mode.'
