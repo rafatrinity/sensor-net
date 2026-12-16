@@ -76,7 +76,9 @@ jobs:
         run: pip install platformio==6.2.0
 
       - name: Build for ESP32 Test (Wokwi firmware)
-        run: pio run -e esp32_test
+        run: |
+          pio run -e esp32_test -t buildfs
+          pio run -e esp32_test
 
       - name: Test startup scenario on Wokwi
         uses: wokwi/wokwi-ci-action@v1
