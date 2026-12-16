@@ -12,6 +12,7 @@ Este guia ajudará você a configurar, compilar e rodar o projeto de controle de
     * **Display:** Um display LCD I2C (ex: 16x2) compatível com a biblioteca `LiquidCrystal_I2C`.
     * **Botão (Opcional):** Um botão momentâneo para ativar o modo de configuração Wi-Fi via BLE.
     * **Fiação:** Conecte todos os componentes aos pinos corretos do ESP32 conforme definido nos arquivos de configuração da placa em `src/boards/` (ex: `board_esp32_dev.hpp` ou `board_xiao_c3.hpp`).
+    * **Relés ativos em HIGH:** `HIGH` liga e `LOW` desliga (`RELAY_ACTIVE_HIGH=1` nas duas placas). Pinagem dos relés: DevKit — luz GPIO16, umidificador GPIO17, desumidificador GPIO18; XIAO ESP32-C3 — luz GPIO4/D2, umidificador GPIO5/D3, desumidificador GPIO3/D1. Não use GPIO de UART/strapping para relé. Ao atualizar firmware antigo no DevKit, religue os relés dos GPIOs 2/3/5 para 17/18/16 antes de ligar cargas AC.
 
 2. **Pré-requisitos de Software:**
     * **Visual Studio Code:** Com a extensão PlatformIO IDE instalada.

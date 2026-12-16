@@ -5,12 +5,12 @@
 
 
 // Pinos de Controle GPIO (Atuadores)
-// NOTE: Verifique a pinagem exata do XIAO C3 e quais pinos são seguros para usar como output.
-//       Pinos como D0, D1 podem ter restrições. D4, D5 são geralmente seguros.
-#define GPIO_HUMIDITY_PIN 5
-#define GPIO_DEHUMIDITY_PIN 3
-#define GPIO_LIGHT_PIN 4    // (D4)
-// #define GPIO_LIGHT_PIN2 3 
+// Relés ativos em HIGH (decisão do dono, 2026-12-15): HIGH liga, LOW desliga.
+// GPIO 3/4/5 evitam strapping do ESP32-C3 (2/8/9), USB (18/19) e UART0 (20/21).
+#define RELAY_ACTIVE_HIGH 1
+#define GPIO_LIGHT_PIN 4       // D2 - relé da iluminação
+#define GPIO_HUMIDITY_PIN 5    // D3 - relé do umidificador
+#define GPIO_DEHUMIDITY_PIN 3  // D1 - relé do desumidificador
 
 // Pinos de Sensores
 #define DHT_PIN 10           // (D10) Pino de dados do sensor DHT22

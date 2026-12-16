@@ -8,6 +8,7 @@ document.addEventListener('DOMContentLoaded', function() {
     const lightOnTimeEl = document.getElementById('light-on-time');
     const lightOffTimeEl = document.getElementById('light-off-time');
     const humidifierStatusEl = document.getElementById('humidifier-status');
+    const dehumidifierStatusEl = document.getElementById('dehumidifier-status');
     const currentTargetAirHumidityEl = document.getElementById('current-target-air-humidity');
 
     const targetsForm = document.getElementById('targets-form');
@@ -51,6 +52,12 @@ document.addEventListener('DOMContentLoaded', function() {
         const humidifierIcon = document.getElementById('humidifier-status-icon');
         humidifierIcon.classList.toggle('active', data.humidifier.isOn);
         humidifierIcon.classList.toggle('inactive', !data.humidifier.isOn);
+
+        const dehumidifierOn = !!(data.dehumidifier && data.dehumidifier.isOn);
+        dehumidifierStatusEl.textContent = dehumidifierOn ? 'Ligado' : 'Desligado';
+        const dehumidifierIcon = document.getElementById('dehumidifier-status-icon');
+        dehumidifierIcon.classList.toggle('active', dehumidifierOn);
+        dehumidifierIcon.classList.toggle('inactive', !dehumidifierOn);
         
         if (typeof data.humidifier.targetAirHumidity === 'number') {
             currentTargetAirHumidityEl.textContent = data.humidifier.targetAirHumidity.toFixed(1);

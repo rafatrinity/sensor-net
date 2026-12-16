@@ -87,6 +87,8 @@ void WebServerManager::begin() {
             light["offTime"] = String(timeBuf);
             JsonObject humidifier = statusDoc["humidifier"].to<JsonObject>();
             humidifier["isOn"] = actuatorManager_->isHumidifierRelayOn();
+            JsonObject dehumidifier = statusDoc["dehumidifier"].to<JsonObject>();
+            dehumidifier["isOn"] = actuatorManager_->isDehumidifierRelayOn();
             float targetAirHum = targetDataManager_->getTargetAirHumidity();
             if (!isnan(targetAirHum)) humidifier["targetAirHumidity"] = targetAirHum; else humidifier["targetAirHumidity"] = nullptr;
             String jsonString;
@@ -145,6 +147,8 @@ void WebServerManager::begin() {
 
             JsonObject humidifier = status["humidifier"].to<JsonObject>();
             humidifier["isOn"] = actuatorManager_->isHumidifierRelayOn();
+            JsonObject dehumidifier = status["dehumidifier"].to<JsonObject>();
+            dehumidifier["isOn"] = actuatorManager_->isDehumidifierRelayOn();
             float targetAirHum = targetDataManager_->getTargetAirHumidity();
             if (!isnan(targetAirHum)) humidifier["targetAirHumidity"] = targetAirHum; else humidifier["targetAirHumidity"] = nullptr;
         
@@ -206,6 +210,8 @@ void WebServerManager::begin() {
 
         JsonObject humidifier = doc["humidifier"].to<JsonObject>();
         humidifier["isOn"] = actuatorManager_->isHumidifierRelayOn();
+        JsonObject dehumidifier = doc["dehumidifier"].to<JsonObject>();
+        dehumidifier["isOn"] = actuatorManager_->isDehumidifierRelayOn();
         float targetAirHum = targetDataManager_->getTargetAirHumidity();
         if (!isnan(targetAirHum)) humidifier["targetAirHumidity"] = targetAirHum;
         else humidifier["targetAirHumidity"] = nullptr;
@@ -400,6 +406,8 @@ void WebServerManager::sendStatusUpdateEvent() {
 
     JsonObject humidifier = doc["humidifier"].to<JsonObject>();
     humidifier["isOn"] = actuatorManager_->isHumidifierRelayOn();
+    JsonObject dehumidifier = doc["dehumidifier"].to<JsonObject>();
+    dehumidifier["isOn"] = actuatorManager_->isDehumidifierRelayOn();
     float targetAirHum = targetDataManager_->getTargetAirHumidity();
     if (isnan(targetAirHum)) humidifier["targetAirHumidity"] = nullptr;
     else humidifier["targetAirHumidity"] = targetAirHum;
