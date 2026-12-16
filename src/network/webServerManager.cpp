@@ -313,7 +313,7 @@ void WebServerManager::begin() {
                 DeserializationError error = deserializeJson(doc, (const char*)data, total);
 
                 if (error) {
-                    Logger::error("Failed to parse /api/telegram-config JSON: %s. Body: %.*s", error.c_str(), total, (char*)data);
+                    Logger::error("Failed to parse /api/telegram-config JSON: %s (body %u bytes).", error.c_str(), static_cast<unsigned int>(total));
                     request->send(400, "application/json", "{\"error\":\"Invalid JSON format\"}");
                     return;
                 }

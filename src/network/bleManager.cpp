@@ -1,4 +1,5 @@
 #include "bleManager.hpp"
+#include "utils/logMask.hpp"
 #include <WiFi.h>
 #include <Arduino.h> // Para ESP.restart() e pinMode()
 #include <freertos/FreeRTOS.h>
@@ -86,7 +87,7 @@ void BLEManager::setCredentialsCallback(WiFiCredentialsCallback callback) {
 void BLEManager::CharacteristicCallbacks::onWrite(BLECharacteristic* pChar) {
     std::string value = pChar->getValue();
     if (value.length() > 0) {
-        Logger::info("BLEManager: Data received: %s", value.c_str());
+        Logger::info("BLEManager: Data received (%u bytes).", static_cast<unsigned int>(value.length()));
         JsonDocument doc;
         DeserializationError error = deserializeJson(doc, value);
         if (error) {
@@ -97,7 +98,7 @@ void BLEManager::CharacteristicCallbacks::onWrite(BLECharacteristic* pChar) {
         const char* ssid_ble = doc["ssid"];
         const char* password_ble = doc["password"];
         if (ssid_ble && password_ble) {
-            Logger::info("BLEManager: SSID: %s, Password: %s", ssid_ble, password_ble);
+            Logger::info("BLEManager: Credentials received (SSID: %s, Password: %s).", maskSecret(ssid_ble).c_str(), maskPassword(password_ble).c_str());
             if (parent->credentialsCallback) {
                 parent->credentialsCallback(ssid_ble, password_ble);
             }

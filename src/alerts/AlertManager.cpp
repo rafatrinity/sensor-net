@@ -1,4 +1,5 @@
 #include "alerts/AlertManager.hpp"
+#include "utils/logMask.hpp"
 #include <WiFiClientSecure.h> // For HTTPS
 #include <UniversalTelegramBot.h> // Chosen Telegram library
 
@@ -27,10 +28,10 @@ void AlertManager::begin() {
     botToken_ = targetDataManager_->getTelegramBotToken();
     chatId_ = targetDataManager_->getTelegramChatId();
 
-    Logger::debug("AlertManager: Token completo obtido [%s]", 
-                 botToken_.isEmpty() ? "VAZIO" : botToken_.c_str());
-    Logger::debug("AlertManager: Chat ID obtido [%s]", 
-                 chatId_.isEmpty() ? "VAZIO" : chatId_.c_str());
+    Logger::debug("AlertManager: Token obtido [%s]",
+                 maskSecret(botToken_.c_str()).c_str());
+    Logger::debug("AlertManager: Chat ID obtido [%s]",
+                 maskSecret(chatId_.c_str()).c_str());
     Logger::info("AlertManager: Status da configuração - Token: %s, ChatID: %s", 
                 botToken_.isEmpty() ? "não configurado" : "configurado", 
                 chatId_.isEmpty() ? "não configurado" : "configurado");
@@ -43,24 +44,25 @@ void AlertManager::begin() {
             Logger::info("AlertManager: Criando nova instância do bot...");
             bot_ptr = new UniversalTelegramBot(botToken_, clientSecure);
             if (bot_ptr) {
-                Logger::info("AlertManager: Bot Telegram inicializado! Últimos 8 caracteres do token: [%s]", 
-                            botToken_.substring(botToken_.length() - 8).c_str());
-                Logger::debug("AlertManager: Testando comunicação com chat ID [%s]...", chatId_.c_str());
+                Logger::info("AlertManager: Bot Telegram inicializado! Token: [%s]",
+                            maskSecret(botToken_.c_str()).c_str());
+                Logger::debug("AlertManager: Testando comunicação com chat ID [%s]...",
+                             maskSecret(chatId_.c_str()).c_str());
                 sendTelegramMessage("🟢 Sistema de alertas do GrowController iniciado.");
             } else {
                 Logger::error("AlertManager: Falha ao criar instância do bot!");
             }
         } else {
             Logger::info("AlertManager: Bot já existe, mantendo configuração atual...");
-            Logger::debug("AlertManager: Usando token terminado em [%s] e chat ID [%s]", 
-                         botToken_.substring(botToken_.length() - 8).c_str(), 
-                         chatId_.c_str());
+            Logger::debug("AlertManager: Usando token [%s] e chat ID [%s]",
+                         maskSecret(botToken_.c_str()).c_str(),
+                         maskSecret(chatId_.c_str()).c_str());
         }
     } else {
         Logger::warn("AlertManager: Token ou ChatID do Telegram não configurados. Sistema de alertas desabilitado.");
-        Logger::debug("AlertManager: Token %s, ChatID %s", 
-                     botToken_.isEmpty() ? "está vazio" : "tem " + String(botToken_.length()) + " caracteres",
-                     chatId_.isEmpty() ? "está vazio" : "tem " + String(chatId_.length()) + " caracteres");
+        Logger::debug("AlertManager: Token [%s], ChatID [%s]",
+                     maskSecret(botToken_.c_str()).c_str(),
+                     maskSecret(chatId_.c_str()).c_str());
     }
 }
 
@@ -69,32 +71,34 @@ void AlertManager::sendTelegramMessage(const String& message) {
         Logger::error("AlertManager: Tentativa de envio de mensagem com configuração inválida");
         Logger::debug("AlertManager: Estado atual da configuração:");
         Logger::debug(" - Bot: %s", bot_ptr ? "instância válida" : "NULO");
-        Logger::debug(" - Token: %s", botToken_.isEmpty() ? "VAZIO" : 
-                     "configurado [últimos 8 caracteres: " + botToken_.substring(botToken_.length() - 8) + "]");
-        Logger::debug(" - ChatID: %s", chatId_.isEmpty() ? "VAZIO" : chatId_.c_str());
+        Logger::debug(" - Token: %s", maskSecret(botToken_.c_str()).c_str());
+        Logger::debug(" - ChatID: %s", maskSecret(chatId_.c_str()).c_str());
         return;
     }
 
     Logger::info("AlertManager: Enviando mensagem para Telegram...");
     Logger::debug("AlertManager: Detalhes do envio:");
-    Logger::debug(" - Chat ID destino: [%s]", chatId_.c_str());
-    Logger::debug(" - Token usado: [...%s]", botToken_.substring(botToken_.length() - 8).c_str());
+    Logger::debug(" - Chat ID destino: [%s]", maskSecret(chatId_.c_str()).c_str());
+    Logger::debug(" - Token usado: [%s]", maskSecret(botToken_.c_str()).c_str());
     Logger::debug(" - Mensagem: %s", message.c_str());
 
     if (bot_ptr->sendMessage(chatId_, message, "")) {
-        Logger::info("AlertManager: Mensagem enviada com sucesso para chat [%s]!", chatId_.c_str());
+        Logger::info("AlertManager: Mensagem enviada com sucesso para chat [%s]!",
+                    maskSecret(chatId_.c_str()).c_str());
     } else {
         Logger::error("AlertManager: Falha ao enviar mensagem para o Telegram");
-        Logger::debug("AlertManager: Detalhes da falha - Chat ID: [%s], Token final: [...%s]", 
-                     chatId_.c_str(), botToken_.substring(botToken_.length() - 8).c_str());
+        Logger::debug("AlertManager: Detalhes da falha - Chat ID: [%s], Token: [%s]",
+                     maskSecret(chatId_.c_str()).c_str(),
+                     maskSecret(botToken_.c_str()).c_str());
         
         // Tenta enviar uma nova mensagem em caso de erro
         if (bot_ptr->sendMessage(chatId_, "⚠️ Erro ao enviar mensagem anterior", "")) {
             Logger::info("AlertManager: Mensagem de erro enviada com sucesso");
         } else {
             Logger::error("AlertManager: Falha completa na comunicação com Telegram");
-            Logger::debug("AlertManager: Verifique se o token [...%s] e chat ID [%s] estão corretos", 
-                         botToken_.substring(botToken_.length() - 8).c_str(), chatId_.c_str());
+            Logger::debug("AlertManager: Verifique se o token [%s] e chat ID [%s] estão corretos",
+                         maskSecret(botToken_.c_str()).c_str(),
+                         maskSecret(chatId_.c_str()).c_str());
         }
     }
 }
@@ -125,9 +129,9 @@ void AlertManager::checkAlerts() {
     // Verifica se a configuração mudou
     if (currentToken != botToken_ || currentChatId != chatId_) {
         Logger::info("AlertManager: Mudança na configuração detectada");
-        Logger::debug("AlertManager: Token antigo [%s...] -> novo [%s...]", 
-                     botToken_.isEmpty() ? "vazio" : botToken_.substring(0,8).c_str(),
-                     currentToken.substring(0,8).c_str());
+        Logger::debug("AlertManager: Token antigo [%s] -> novo [%s]",
+                     maskSecret(botToken_.c_str()).c_str(),
+                     maskSecret(currentToken.c_str()).c_str());
         
         if (bot_ptr) {
             delete bot_ptr;
