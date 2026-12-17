@@ -88,7 +88,17 @@ public:
      */
     bool isHumidifierRelayOn() const;
 
+    /**
+     * @brief Checks if the dehumidifier relay is currently considered ON.
+     * @return true if the dehumidifier relay is ON, false otherwise.
+     */
+    bool isDehumidifierRelayOn() const;
+
 private:
+    int relayLevel(bool on) const;
+    bool relayIsOn(int pin) const;
+    void initializeRelayPin(int pin, const char* name);
+
     /**
      * @brief Checks current time against target light schedule and controls the light relay.
      * @param lightOn The target time for lights to turn ON.

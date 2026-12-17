@@ -101,7 +101,7 @@ struct GPIOControlConfig {
     int humidifierControlPin = GPIO_HUMIDITY_PIN; /**< Pino GPIO para controle de umidade */
     int dehumidifierControlPin = GPIO_DEHUMIDITY_PIN; /**< Pino GPIO para controle de desumidificação */
     int lightControlPin = GPIO_LIGHT_PIN; /**< Pino GPIO para controle de luz primário */
-    // int lightControlPin2 = GPIO_LIGHT_PIN2; /**< Pino GPIO para controle de luz secundário */
+    bool relayActiveHigh = RELAY_ACTIVE_HIGH; /**< true: HIGH liga o relé; false: LOW liga */
 };
 
 /**

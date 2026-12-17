@@ -43,22 +43,34 @@ ActuatorManager::~ActuatorManager() {
 
 // --- Inicialização ---
 
+int ActuatorManager::relayLevel(bool on) const {
+    return (on == gpioConfig.relayActiveHigh) ? HIGH : LOW;
+}
+
+bool ActuatorManager::relayIsOn(int pin) const {
+    return digitalRead(pin) == relayLevel(true);
+}
+
+void ActuatorManager::initializeRelayPin(int pin, const char* name) {
+    Logger::info(" - %s Control Pin: %d", name, pin);
+    // Preload the inactive level before enabling the output driver so the
+    // relay does not pulse during boot/reset initialization.
+    digitalWrite(pin, relayLevel(false));
+    pinMode(pin, OUTPUT);
+    digitalWrite(pin, relayLevel(false));
+}
+
 bool ActuatorManager::initialize() {
      if (initialized) {
         Logger::warn("ActuatorManager: Already initialized.");
         return true;
     }
-    Logger::info("ActuatorManager: Initializing Actuator GPIOs...");
-
-    // Configura Pino da Luz;
-    Logger::info(" - Light Control Pin: %d", gpioConfig.lightControlPin);
-    pinMode(gpioConfig.lightControlPin, OUTPUT);
-    digitalWrite(gpioConfig.lightControlPin, LOW); // Estado inicial desligado
-    
-    // Configura Pino de Umidade
-    Logger::info(" - Humidity Control Pin: %d", gpioConfig.humidifierControlPin);
-    pinMode(gpioConfig.humidifierControlPin, OUTPUT);
-    digitalWrite(gpioConfig.humidifierControlPin, LOW); // Estado inicial desligado
+    Logger::info("ActuatorManager: Initializing Actuator GPIOs (active %s)...",
+                 gpioConfig.relayActiveHigh ? "HIGH" : "LOW");
+    initializeRelayPin(gpioConfig.lightControlPin, "Light");
+    initializeRelayPin(gpioConfig.humidifierControlPin, "Humidifier");
+    initializeRelayPin(gpioConfig.dehumidifierControlPin, "Dehumidifier");
+    lastLightState = relayLevel(false);
 
     initialized = true;
     Logger::info("ActuatorManager: GPIOs Initialized.");
@@ -94,7 +106,7 @@ void ActuatorManager::checkAndControlLight(const struct tm& lightOn, const struc
     }
 
     // Aplica o estado e loga apenas na mudança
-    int desiredState = shouldBeOn ? HIGH : LOW;
+    int desiredState = relayLevel(shouldBeOn);
 
     int currentState = digitalRead(gpioConfig.lightControlPin);
     if (desiredState != currentState) { 
@@ -117,13 +129,13 @@ void ActuatorManager::checkAndControlLight(const struct tm& lightOn, const struc
 void ActuatorManager::checkAndControlHumidity(float currentHumidity, float targetHumidity) {
     // Validação dos dados de entrada
     if (isnan(currentHumidity) || isnan(targetHumidity) || targetHumidity <= 0.0f || currentHumidity <= 0.0f) {
-        if (digitalRead(gpioConfig.humidifierControlPin) == HIGH) {
-            digitalWrite(gpioConfig.humidifierControlPin, LOW);
+        if (relayIsOn(gpioConfig.humidifierControlPin)) {
+            digitalWrite(gpioConfig.humidifierControlPin, relayLevel(false));
             Logger::info("ActuatorManager: Humidifier turned OFF due to invalid data (Current: %.1f, Target: %.1f, Pin: %d)",
                           currentHumidity, targetHumidity, gpioConfig.humidifierControlPin);
         }
-        if (digitalRead(gpioConfig.dehumidifierControlPin) == HIGH) {
-            digitalWrite(gpioConfig.dehumidifierControlPin, LOW);
+        if (relayIsOn(gpioConfig.dehumidifierControlPin)) {
+            digitalWrite(gpioConfig.dehumidifierControlPin, relayLevel(false));
             Logger::info("ActuatorManager: Dehumidifier turned OFF due to invalid data (Current: %.1f, Target: %.1f, Pin: %d)",
                           currentHumidity, targetHumidity, gpioConfig.dehumidifierControlPin);
         }
@@ -143,7 +155,7 @@ void ActuatorManager::checkAndControlHumidity(float currentHumidity, float targe
 
     // Controla o umidificador
     int humidifierCurrentState = digitalRead(gpioConfig.humidifierControlPin);
-    int humidifierDesiredState = humidifierShouldBeOn ? HIGH : LOW;
+    int humidifierDesiredState = relayLevel(humidifierShouldBeOn);
 
     if (humidifierDesiredState != humidifierCurrentState) {
         digitalWrite(gpioConfig.humidifierControlPin, humidifierDesiredState);
@@ -154,7 +166,7 @@ void ActuatorManager::checkAndControlHumidity(float currentHumidity, float targe
 
     // Controla o desumidificador
     int dehumidifierCurrentState = digitalRead(gpioConfig.dehumidifierControlPin);
-    int dehumidifierDesiredState = dehumidifierShouldBeOn ? HIGH : LOW;
+    int dehumidifierDesiredState = relayLevel(dehumidifierShouldBeOn);
 
     if (dehumidifierDesiredState != dehumidifierCurrentState) {
         digitalWrite(gpioConfig.dehumidifierControlPin, dehumidifierDesiredState);
@@ -273,10 +285,14 @@ void ActuatorManager::runHumidityControlTask() {
 }
 
 bool ActuatorManager::isLightRelayOn() const {
-    return digitalRead(gpioConfig.lightControlPin) == HIGH;
+    return relayIsOn(gpioConfig.lightControlPin);
 }
 
 bool ActuatorManager::isHumidifierRelayOn() const {
-    return digitalRead(gpioConfig.humidifierControlPin) == HIGH;
+    return relayIsOn(gpioConfig.humidifierControlPin);
+}
+
+bool ActuatorManager::isDehumidifierRelayOn() const {
+    return relayIsOn(gpioConfig.dehumidifierControlPin);
 }
 } // namespace GrowController

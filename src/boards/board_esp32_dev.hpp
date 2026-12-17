@@ -4,10 +4,13 @@
 // --- Definições de Pinos para ESP32 DevKit V1 ---
 
 // Pinos de Controle GPIO (Atuadores)
-#define GPIO_HUMIDITY_PIN 2  // Pino para controlar umidificador
-#define GPIO_DEHUMIDITY_PIN 3 // Pino para controlar desumidificador
-#define GPIO_LIGHT_PIN 5     // Pino para controlar a iluminação
-// #define GPIO_LIGHT_PIN2 6     // Pino para controlar a iluminação
+// Relés ativos em HIGH (decisão do dono, 2026-12-15): HIGH liga, LOW desliga.
+// GPIOs 16/17/18 evitam UART0 (1/3), strapping (0/2/5/12/15), flash (6-11)
+// e pinos somente de entrada (34-39). Exige religar os relés para estes pinos.
+#define RELAY_ACTIVE_HIGH 1
+#define GPIO_LIGHT_PIN 16       // Relé da iluminação
+#define GPIO_HUMIDITY_PIN 17    // Relé do umidificador
+#define GPIO_DEHUMIDITY_PIN 18  // Relé do desumidificador
 
 // Pinos de Sensores
 #define DHT_PIN 4            // Pino de dados do sensor DHT22

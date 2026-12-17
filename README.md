@@ -12,6 +12,10 @@ Este guia ajudará você a configurar, compilar e rodar o projeto de controle de
     * **Display:** Um display LCD I2C (ex: 16x2) compatível com a biblioteca `LiquidCrystal_I2C`.
     * **Botão (Opcional):** Um botão momentâneo para ativar o modo de configuração Wi-Fi via BLE.
     * **Fiação:** Conecte todos os componentes aos pinos corretos do ESP32 conforme definido nos arquivos de configuração da placa em `src/boards/` (ex: `board_esp32_dev.hpp` ou `board_xiao_c3.hpp`).
+    * **Relés ativos em HIGH:** `HIGH` liga e `LOW` desliga (`RELAY_ACTIVE_HIGH=1` nas duas placas). Pinagem dos relés: DevKit — luz GPIO16, umidificador GPIO17, desumidificador GPIO18; XIAO ESP32-C3 — luz GPIO4/D2, umidificador GPIO5/D3, desumidificador GPIO3/D1. Não use GPIO de UART/strapping para relé.
+    * **Religação obrigatória ao atualizar firmware antigo no DevKit:** com as cargas AC desligadas, mova **luz GPIO5 → GPIO16**, **umidificador GPIO2 → GPIO17** e **desumidificador GPIO3 → GPIO18** antes de religar as cargas.
+    * **Atenção WROVER/PSRAM:** em módulos ESP32-WROVER, GPIO16 e GPIO17 são usados pela PSRAM e não devem acionar relés; use outro conjunto de pinos seguros e ajuste `board_esp32_dev.hpp` antes de compilar.
+    * **Pull-down nos relés ativos em HIGH:** coloque um resistor de pull-down (ex.: 10 kΩ) de cada entrada de relé para GND, para a entrada não flutuar nem acionar a carga durante reset/boot, antes de o firmware configurar os GPIOs como saída em `LOW`.
 
 2. **Pré-requisitos de Software:**
     * **Visual Studio Code:** Com a extensão PlatformIO IDE instalada.

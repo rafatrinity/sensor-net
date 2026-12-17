@@ -47,6 +47,20 @@
       "attrs": { "text": "lampadas" }
     },
     {
+      "type": "wokwi-led",
+      "id": "led3",
+      "top": 162,
+      "left": 205.4,
+      "attrs": { "color": "red" }
+    },
+    {
+      "type": "wokwi-text",
+      "id": "text3",
+      "top": 184.8,
+      "left": 249.6,
+      "attrs": { "text": "desumidificador" }
+    },
+    {
       "type": "wokwi-slide-potentiometer",
       "id": "pot1",
       "top": 53,
@@ -69,10 +83,12 @@
     [ "vcc1:VCC", "bb1:bp.25", "red", [ "v0", "h86.4" ] ],
     [ "lcd1:SDA", "esp:D33", "blue", [ "h-67.2", "v-239.8" ] ],
     [ "lcd1:SCL", "esp:D32", "violet", [ "h-76.8", "v-258.9" ] ],
-    [ "led1:C", "esp:D2", "gray", [ "h-57.2", "v-56.4" ] ],
-    [ "led1:A", "bb1:bn.4", "black", [ "v9.6" ] ],
-    [ "led2:C", "esp:D5", "gold", [ "v28.8", "h0.4" ] ],
-    [ "led2:A", "bb1:bn.12", "black", [ "v38.4" ] ],
+    [ "led1:A", "esp:TX2", "gray", [ "h-57.2", "v-56.4" ] ],
+    [ "led1:C", "bb1:bn.4", "black", [ "v9.6" ] ],
+    [ "led2:A", "esp:RX2", "gold", [ "v28.8", "h0.4" ] ],
+    [ "led2:C", "bb1:bn.12", "black", [ "v38.4" ] ],
+    [ "led3:A", "esp:D18", "red", [ "h-57.2", "v-56.4" ] ],
+    [ "led3:C", "bb1:bn.16", "black", [ "v9.6" ] ],
     [ "esp:VIN", "bb1:9t.b", "", [ "$bb" ] ],
     [ "esp:GND.2", "bb1:10t.b", "", [ "$bb" ] ],
     [ "esp:D13", "bb1:11t.b", "", [ "$bb" ] ],
