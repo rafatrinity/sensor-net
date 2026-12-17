@@ -15,9 +15,9 @@ namespace GrowController {
  * @brief Estrutura para passar parâmetros à tarefa de conexão WiFi.
  */
 struct WiFiTaskParams {
-    const WiFiConfig* wifiConfig; /**< Configuração WiFi (SSID, senha). */
-    DisplayManager* displayMgr;   /**< Ponteiro para o DisplayManager. */
-    BLEManager* bleMgr;           /**< Ponteiro para o BLEManager. */
+    const WiFiConfig* wifiConfig = nullptr; /**< Configuração WiFi (SSID, senha). */
+    DisplayManager* displayMgr = nullptr;   /**< Ponteiro para o DisplayManager. */
+    BLEManager* bleMgr = nullptr;           /**< Ponteiro para o BLEManager. */
 };
 
 /**
@@ -49,21 +49,23 @@ public:
     /**
      * @brief Carrega as credenciais WiFi do armazenamento não volátil.
      * @param ssid Buffer para armazenar o SSID.
+     * @param ssidMaxLength Tamanho máximo do buffer de SSID (incluindo terminador nulo).
      * @param password Buffer para armazenar a senha.
-     * @param maxLength Tamanho máximo dos buffers.
+     * @param passwordMaxLength Tamanho máximo do buffer de senha (incluindo terminador nulo).
      * @return true Se as credenciais foram carregadas com sucesso, false caso contrário.
      */
-    bool loadWiFiCredentials(char* ssid, char* password, size_t maxLength);
+    bool loadWiFiCredentials(char* ssid, size_t ssidMaxLength, char* password, size_t passwordMaxLength);
 
 private:
     /**
      * @brief Tarefa FreeRTOS para conectar ao WiFi.
-     * @param parameter Ponteiro para WiFiTaskParams.
+     * @param parameter Ponteiro para a instância de WiFiManager.
      */
     static void connectToWiFiTask(void* parameter);
 
-    FreeRTOSMutex wifiMutex; /**< Mutex para proteger operações WiFi. */
-    Preferences preferences;  /**< Objeto para gerenciar armazenamento não volátil. */
+    WiFiTaskParams taskParams_; /**< Parâmetros persistentes para a tarefa de conexão WiFi. */
+    FreeRTOSMutex wifiMutex;    /**< Mutex para proteger operações WiFi. */
+    Preferences preferences;    /**< Objeto para gerenciar armazenamento não volátil. */
 };
 
 } // namespace GrowController
